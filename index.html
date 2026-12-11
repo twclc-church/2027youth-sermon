@@ -94,6 +94,8 @@
     .drag-list { list-style: none; padding: 0; margin: 12px 0; }
     .drag-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff; border: 2px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     .drag-handle { font-size: 1.2rem; color: #94a3b8; cursor: grab; padding-right: 4px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .drag-item.is-dragging { transform: scale(1.03); box-shadow: 0 12px 24px rgba(249, 115, 22, 0.25); background: #fff7ed; border-color: var(--primary); z-index: 50; position: relative; transition: box-shadow 0.15s ease; }
+    .drag-item.drag-over-target { border-top: 4px solid var(--accent); transform: translateY(3px); transition: transform 0.15s ease; }
     #loader { position: fixed; inset: 0; background: rgba(255,251,245,0.8); backdrop-filter: blur(2px); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 9999; font-weight: 800; color: var(--primary); }
     .spinner { width: 40px; height: 40px; border: 4px solid #fed7aa; border-top-color: var(--primary); border-radius: 50%; animation: spin 0.6s linear infinite; margin-bottom: 10px; }
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -1205,6 +1207,8 @@
 
   let dragSourceIdx = null;
   let touchDragTargetIdx = null;
+  let touchStartY = 0;
+  let touchDraggedEl = null;
 
   function handleDragStart(e, idx) {
     dragSourceIdx = idx;
@@ -1227,19 +1231,31 @@
     if (!e.target.classList.contains('drag-handle')) return;
     dragSourceIdx = idx;
     touchDragTargetIdx = idx;
-    e.currentTarget.style.opacity = '0.65';
-    e.currentTarget.style.borderColor = 'var(--primary)';
+    touchStartY = e.touches[0].clientY;
+    touchDraggedEl = e.currentTarget;
+    touchDraggedEl.classList.add('is-dragging');
+    if (navigator.vibrate) navigator.vibrate(30);
   }
   function handleTouchMovePersonal(e) {
-    if (dragSourceIdx === null) return;
+    if (dragSourceIdx === null || !touchDraggedEl) return;
     e.preventDefault();
     const touch = e.touches[0];
+    const deltaY = touch.clientY - touchStartY;
+    touchDraggedEl.style.transform = `translateY(${deltaY}px) scale(1.03)`;
+
+    touchDraggedEl.style.pointerEvents = 'none';
     const el = document.elementFromPoint(touch.clientX, touch.clientY);
+    touchDraggedEl.style.pointerEvents = '';
+
     const li = el ? el.closest('#personalDragList .drag-item') : null;
     if (li && li.dataset.idx !== undefined) {
-      touchDragTargetIdx = parseInt(li.dataset.idx, 10);
+      const newTarget = parseInt(li.dataset.idx, 10);
+      if (newTarget !== touchDragTargetIdx) {
+        touchDragTargetIdx = newTarget;
+        if (navigator.vibrate) navigator.vibrate(15);
+      }
       document.querySelectorAll('#personalDragList .drag-item').forEach((item, i) => {
-        item.style.borderColor = (i === touchDragTargetIdx && i !== dragSourceIdx) ? 'var(--accent)' : (i === dragSourceIdx ? 'var(--primary)' : '#e2e8f0');
+        item.classList.toggle('drag-over-target', i === touchDragTargetIdx && i !== dragSourceIdx);
       });
     }
   }
@@ -1247,9 +1263,15 @@
     if (dragSourceIdx === null) return;
     const from = dragSourceIdx;
     const to = touchDragTargetIdx;
+    if (touchDraggedEl) {
+      touchDraggedEl.classList.remove('is-dragging');
+      touchDraggedEl.style.transform = '';
+    }
     dragSourceIdx = null;
     touchDragTargetIdx = null;
+    touchDraggedEl = null;
     if (to !== null && from !== to) {
+      if (navigator.vibrate) navigator.vibrate(25);
       const movedItem = personalRankDraft.splice(from, 1)[0];
       personalRankDraft.splice(to, 0, movedItem);
     }
