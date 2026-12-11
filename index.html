@@ -182,33 +182,38 @@
   }
 
   async function handleLogin() {
-    const name = document.getElementById('loginName').value.trim();
-    const password = document.getElementById('loginPass').value.trim();
-    if (!name || !password) return alert('請輸入姓名與密碼');
+  const name = document.getElementById('loginName').value.trim();
+  const password = document.getElementById('loginPass').value.trim();
+  if (!name) return alert('請輸入姓名');
 
-    showLoader('驗證身分中...');
-    try {
-      const { data, error } = await sb
-        .from('users')
-        .select('*')
-        .eq('name', name)
-        .eq('password', password)
-        .maybeSingle();
+  showLoader('驗證身分中...');
+  try {
+    const { data, error } = await sb
+      .from('users')
+      .select('*')
+      .eq('name', name)
+      .maybeSingle();
 
-      if (error) throw error;
-      if (!data) throw new Error('姓名或密碼錯誤，請重新確認！');
+    if (error) throw error;
+    if (!data) throw new Error('查無此姓名，請確認是否輸入完整正確姓名！');
 
-      currentUser = data;
-      sessionStorage.setItem('sermon_user_sb', JSON.stringify(currentUser));
-      adminActiveMode = currentUser.role;
-      setupRealtimeSubscription();
-      await refreshAllData();
-    } catch (err) {
-      alert(err.message);
-    } finally {
-      hideLoader();
+    if (data.role !== 'leader') {
+      if (!password || String(data.password).trim() !== password) {
+        throw new Error('密碼錯誤，請重新確認！');
+      }
     }
+
+    currentUser = data;
+    sessionStorage.setItem('sermon_user_sb', JSON.stringify(currentUser));
+    adminActiveMode = currentUser.role;
+    setupRealtimeSubscription();
+    await refreshAllData();
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    hideLoader();
   }
+}
 
   function logout() {
     if (realtimeChannel) sb.removeChannel(realtimeChannel);
@@ -429,7 +434,7 @@
     if (!fileInput.files || fileInput.files.length === 0) return alert('請先選擇要上傳的簡報檔案！');
     const file = fileInput.files[0];
     if (file.size > 50 * 1024 * 1024) return alert('檔案大小請勿超過 50MB！');
-    if (!/\.(ppt|pptx)$/i.test(file.name)) return alert('⚠️ 格式不符！僅接受 PowerPoint 簡報檔（.ppt 或 .pptx），不收 PDF 或 Word。');
+    if (!/\.(ppt|pptx)$/i.test(file.name)) return alert('⚠️ 格式不符！僅接受 PowerPoint 簡報檔（.ppt 或 .pptx）');
 
     const target = appData.contestants.find(c => c.contestant_id === contestant_id);
     const setting = appData.settings.find(s => s.pastoral_zone === target.pastoral_zone) || {};
