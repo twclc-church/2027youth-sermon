@@ -1036,24 +1036,33 @@
         </p>
 
         ${personalRankDraft.length === 0 ? '<p style="color:#94a3b8;">送出第一位參賽者分數後，此處將即時顯示排名預覽。</p>' : `
-          <ul class="drag-list" id="personalDragList">
+         {<ul class="drag-list" id="personalDragList">
             ${personalRankDraft.map((item, idx) => `
-              <li class="drag-item" draggable="${!isPersonalLocked}" data-idx="${idx}"
+              <li class="drag-item" style="flex-wrap:wrap; align-items:center;" draggable="${!isPersonalLocked}" data-idx="${idx}"
                   ondragstart="handleDragStart(event, ${idx})"
                   ondragover="handleDragOver(event)"
-                  ondrop="handleDropPersonal(event, ${idx})">
-                <div class="flex-row" style="gap:8px; flex:1; min-width:0;">
-                  ${!isPersonalLocked ? '<span class="drag-handle" title="按住上下拖曳">☰</span>' : ''}
-                  <span class="badge badge-orange nowrap">調整後第 ${idx + 1} 名</span>
-                  <span class="badge badge-blue nowrap">原始第 ${item.origRank} 名</span>
-                  <strong style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.group_name} - ${item.name}</strong>
+                  ondrop="handleDropPersonal(event, ${idx})"
+                  ontouchstart="handleTouchStartPersonal(event, ${idx})"
+                  ontouchmove="handleTouchMovePersonal(event)"
+                  ontouchend="handleTouchEndPersonal(event)">
+                <div style="display:flex; align-items:flex-start; gap:10px; flex:1; min-width:200px;">
+                  ${!isPersonalLocked ? '<span class="drag-handle" style="padding:4px 6px; touch-action:none;" title="按住上下拖曳">☰</span>' : ''}
+                  <div style="flex:1;">
+                    <div class="flex-row" style="gap:6px; margin-bottom:6px;">
+                      <span class="badge badge-orange nowrap">調整後第 ${idx + 1} 名</span>
+                      <span class="badge badge-blue nowrap">原始第 ${item.origRank} 名</span>
+                    </div>
+                    <!-- 優先顯示名字（未來若要改優先看小組，把下面兩行的 item.name 和 item.group_name 對調即可） -->
+                    <div style="font-size:1.1rem; font-weight:800; color:var(--navy); line-height:1.3; word-break:break-word;">${item.name}</div>
+                    <div style="font-size:0.85rem; color:var(--slate); margin-top:2px; word-break:break-word;">${item.group_name}</div>
+                  </div>
                 </div>
-                <div class="flex-row" style="gap:8px;">
+                <div class="flex-row" style="gap:8px; margin-left:auto;">
                   <span class="nowrap" style="font-size:0.85rem; color:var(--slate);">原始:${item.raw_total} / <strong>扣分後:${item.final_score}</strong></span>
                   ${!isPersonalLocked ? `
                     <div class="nowrap">
-                      <button class="btn btn-sm btn-outline" style="padding:4px 8px;" ${idx===0?'disabled':''} onclick="movePersonalRank(${idx}, -1)">▲</button>
-                      <button class="btn btn-sm btn-outline" style="padding:4px 8px;" ${idx===personalRankDraft.length-1?'disabled':''} onclick="movePersonalRank(${idx}, 1)">▼</button>
+                      <button class="btn btn-sm btn-outline" style="padding:6px 10px;" ${idx===0?'disabled':''} onclick="movePersonalRank(${idx}, -1)">▲</button>
+                      <button class="btn btn-sm btn-outline" style="padding:6px 10px;" ${idx===personalRankDraft.length-1?'disabled':''} onclick="movePersonalRank(${idx}, 1)">▼</button>
                     </div>
                   ` : ''}
                 </div>
@@ -1102,7 +1111,7 @@
       const s = myScores.find(x => x.contestant_id === c.contestant_id);
       return `<tr>
         <td class="nowrap">${c.speaking_order}</td>
-        <td class="nowrap">${c.group_name} - <strong>${c.name}</strong></td>
+        <td class="nowrap"><strong>${c.name}</strong> (${c.group_name})</td>
         <td class="nowrap">${s ? s.score_org : '-'}</td>
         <td class="nowrap">${s ? s.score_content : '-'}</td>
         <td class="nowrap">${s ? s.score_delivery : '-'}</td>
@@ -1195,6 +1204,8 @@
   }
 
   let dragSourceIdx = null;
+  let touchDragTargetIdx = null;
+
   function handleDragStart(e, idx) {
     dragSourceIdx = idx;
     e.currentTarget.classList.add('dragging');
@@ -1212,12 +1223,48 @@
     dragSourceIdx = null;
     renderJudgeView();
   }
+  function handleTouchStartPersonal(e, idx) {
+    if (!e.target.classList.contains('drag-handle')) return;
+    dragSourceIdx = idx;
+    touchDragTargetIdx = idx;
+    e.currentTarget.style.opacity = '0.65';
+    e.currentTarget.style.borderColor = 'var(--primary)';
+  }
+  function handleTouchMovePersonal(e) {
+    if (dragSourceIdx === null) return;
+    e.preventDefault();
+    const touch = e.touches[0];
+    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+    const li = el ? el.closest('#personalDragList .drag-item') : null;
+    if (li && li.dataset.idx !== undefined) {
+      touchDragTargetIdx = parseInt(li.dataset.idx, 10);
+      document.querySelectorAll('#personalDragList .drag-item').forEach((item, i) => {
+        item.style.borderColor = (i === touchDragTargetIdx && i !== dragSourceIdx) ? 'var(--accent)' : (i === dragSourceIdx ? 'var(--primary)' : '#e2e8f0');
+      });
+    }
+  }
+  function handleTouchEndPersonal(e) {
+    if (dragSourceIdx === null) return;
+    const from = dragSourceIdx;
+    const to = touchDragTargetIdx;
+    dragSourceIdx = null;
+    touchDragTargetIdx = null;
+    if (to !== null && from !== to) {
+      const movedItem = personalRankDraft.splice(from, 1)[0];
+      personalRankDraft.splice(to, 0, movedItem);
+    }
+    renderJudgeView();
+  }
   function movePersonalRank(index, dir) {
     const target = index + dir;
     [personalRankDraft[index], personalRankDraft[target]] = [personalRankDraft[target], personalRankDraft[index]];
     renderJudgeView();
   }
   function resetPersonalRankByScore() {
+    personalRankDraft.sort((a, b) => b.final_score - a.final_score);
+    personalRankDraft.forEach((item, i) => item.origRank = i + 1);
+    renderJudgeView();
+  }
     personalRankDraft.sort((a, b) => b.final_score - a.final_score);
     personalRankDraft.forEach((item, i) => item.origRank = i + 1);
     renderJudgeView();
@@ -1359,7 +1406,7 @@
                   ${canEdit ? '<span class="drag-handle">☰</span>' : ''}
                   <span class="badge ${idx===0?'badge-green':'badge-orange'} nowrap">最終第 ${idx + 1} 名</span>
                   <span class="badge badge-blue nowrap">原始彙整第 ${item.origZoneRank} 名</span>
-                  <strong style="font-size:1.05rem;">${item.group_name} - ${item.name}</strong>
+                  <strong style="font-size:1.05rem;">${item.name} <span style="font-weight:500; font-size:0.88rem; color:var(--slate);">(${item.group_name})</span></strong>
                   <span class="badge badge-amber nowrap">積分：${item.weighted_rank_score}</span>
                 </div>
                 <div style="font-size:0.85rem; color:var(--slate); padding-left:${canEdit?'24px':'0'};">${item.detailsStr}</div>
