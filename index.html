@@ -530,10 +530,10 @@
     container.innerHTML = `
       <div style="background:#f8fafc; padding:12px; border-radius:12px; margin-bottom:12px; border:1px solid #e2e8f0;">
         <div style="font-size:0.9rem; color:var(--slate); margin-bottom:10px;">
-          <strong>操作步驟：</strong>① 勾選出席（列會變綠色）→ ② 點擊「儲存點名與順序」→ ③ 按「🎲 一鍵隨機安排上台順序並儲存」。
+          <strong>操作步驟：</strong>① 勾選出席（列會變綠色）→ ② 點擊「儲存」→ ③ 按「🎲 一鍵隨機安排上台順序並儲存」。
         </div>
         <div class="flex-row">
-          <button class="btn btn-primary btn-sm" onclick="saveAttendanceChanges()">💾 儲存點名與順序</button>
+          <button class="btn btn-primary btn-sm" onclick="saveAttendanceChanges()">💾 儲存</button>
           <button class="btn btn-warning btn-sm" onclick="triggerRandomizeOrder()">🎲 一鍵隨機安排上台順序並儲存</button>
         </div>
       </div>
@@ -567,7 +567,7 @@
 
   async function saveAttendanceChanges() {
     const rows = document.querySelectorAll('#staffTabContent tbody tr');
-    showLoader('儲存點名與順序...');
+    showLoader('儲存...');
     try {
       const promises = Array.from(rows).map(tr => {
         const cid = tr.dataset.cid;
@@ -577,7 +577,7 @@
       });
       await Promise.all(promises);
       isStaffOrderDirty = false;
-      alert('點名與上台順序已儲存！');
+      alert('儲存！');
       await refreshAllData(true);
     } catch (e) { alert(e.message); }
     finally { hideLoader(); }
@@ -585,7 +585,7 @@
 
   async function triggerRandomizeOrder() {
     if (isStaffOrderDirty) {
-      return alert('⚠️ 您剛剛修改了出席勾選或順序但尚未儲存，請先按「💾 儲存點名與順序」後再進行隨機抽籤！');
+      return alert('⚠️ 您剛剛修改了出席勾選或順序但尚未儲存，請先按「💾 儲存」後再進行隨機抽籤！');
     }
     const presentList = appData.contestants.filter(c => c.pastoral_zone === selectedStaffZone && c.is_present);
     if (presentList.length === 0) return alert('該牧區目前沒有已勾選「出席」並儲存的參賽者！');
