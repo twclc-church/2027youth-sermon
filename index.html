@@ -1,746 +1,1759 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>青年講道比賽系統</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>青年講道比賽｜行政與評審系統</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@600;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
-    body { font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif; }
-    .tab-active { border-bottom: 3px solid #4f46e5; color: #4f46e5; font-weight: 700; }
+    :root {
+      --primary: #f97316;
+      --primary-hover: #ea580c;
+      --accent: #0284c7;
+      --navy: #0f172a;
+      --slate: #475569;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --bg: #fffbf5;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', 'Noto Sans TC', sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--navy); line-height: 1.55; }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #fff; padding: 14px 20px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 12px rgba(15,23,42,0.15);
+    }
+    header h1 {
+      margin: 0; font-size: 1.2rem; font-weight: 900; letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #fbbf24, #fb923c);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .container { max-width: 1020px; margin: 22px auto; padding: 0 16px 80px; }
+    .card {
+      background: var(--card); border-radius: var(--radius); padding: 22px;
+      margin-bottom: 20px; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+      border: 1px solid #f1f5f9;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 1.25rem; font-weight: 800; color: var(--navy); display: flex; align-items: center; gap: 8px; }
+    .card h3 { margin: 0 0 12px; font-size: 1.1rem; font-weight: 700; }
+    label { display: block; font-weight: 700; margin: 12px 0 6px; font-size: 0.92rem; color: #334155; }
+    input[type="text"], input[type="password"], input[type="number"], input[type="file"], select, textarea {
+      width: 100%; padding: 11px 14px; border: 2px solid var(--border);
+      border-radius: 12px; font-size: 1rem; background: #fff; transition: 0.2s;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(249,115,22,0.15); }
+    input:disabled, select:disabled { background: #f8fafc; color: #94a3b8; cursor: not-allowed; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 11px 18px; border: none; border-radius: 12px; font-size: 0.95rem;
+      font-weight: 700; cursor: pointer; transition: all 0.15s ease; text-decoration: none;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #f97316, #ea580c); color: #fff; box-shadow: 0 4px 10px rgba(249,115,22,0.25); }
+    .btn-accent { background: linear-gradient(135deg, #0ea5e9, #0284c7); color: #fff; }
+    .btn-success { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 4px 10px rgba(16,185,129,0.25); }
+    .btn-warning { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; }
+    .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; }
+    .btn-outline { background: #fff; border: 2px solid var(--border); color: var(--navy); }
+    .btn-sm { padding: 7px 12px; font-size: 0.85rem; border-radius: 10px; }
+    .flex-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .badge { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+    .badge-orange { background: #ffedd5; color: #c2410c; }
+    .badge-blue { background: #e0f2fe; color: #0369a1; }
+    .badge-green { background: #d1fae5; color: #065f46; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; overflow-x: auto; padding-bottom: 6px; }
+    .tab-btn { padding: 9px 16px; border-radius: 12px; border: 2px solid transparent; background: #f1f5f9; font-weight: 700; color: var(--slate); cursor: pointer; white-space: nowrap; }
+    .tab-btn.active { background: var(--navy); color: #fff; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.92rem; }
+    th, td { padding: 12px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { background: #f8fafc; font-weight: 800; color: #334155; white-space: nowrap; }
+    .nowrap { white-space: nowrap; }
+    tr.row-present { background-color: #ecfdf5 !important; }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip { padding: 8px 14px; border: 2px solid var(--border); border-radius: 999px; cursor: pointer; font-size: 0.88rem; font-weight: 600; user-select: none; background: #fff; }
+    .chip.selected { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .slider-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 16px; }
+    .slider-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .score-pill { background: var(--navy); color: #fbbf24; font-weight: 900; font-size: 1.15rem; padding: 3px 12px; border-radius: 10px; min-width: 58px; text-align: center; }
+    input[type="range"] { -webkit-appearance: none; width: 100%; height: 10px; border-radius: 5px; background: #cbd5e1; outline: none; margin: 8px 0; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); cursor: pointer; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
+    .stopwatch-box { background: linear-gradient(135deg, #0f172a, #1e293b); color: #fbbf24; font-family: 'Plus Jakarta Sans', monospace; font-size: 3.2rem; font-weight: 800; text-align: center; padding: 22px; border-radius: 16px; margin: 14px 0; letter-spacing: 3px; }
+    .drag-list { list-style: none; padding: 0; margin: 12px 0; }
+    .drag-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff; border: 2px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; cursor: grab; user-select: none; }
+    .drag-handle { font-size: 1.2rem; color: #94a3b8; cursor: grab; padding-right: 4px; }
+    #loader { position: fixed; inset: 0; background: rgba(255,251,245,0.8); backdrop-filter: blur(2px); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 9999; font-weight: 800; color: var(--primary); }
+    .spinner { width: 40px; height: 40px; border: 4px solid #fed7aa; border-top-color: var(--primary); border-radius: 50%; animation: spin 0.6s linear infinite; margin-bottom: 10px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: none; justify-content: center; align-items: center; padding: 16px; z-index: 500; }
+    .modal-box { background: #fff; border-radius: 18px; max-width: 640px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 24px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 12px; margin-bottom: 16px; }
+    .hidden { display: none !important; }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen">
+<body>
 
-  <!-- 頂部導覽列 -->
-  <header class="bg-white shadow-sm sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-3">
-        <span class="text-2xl">🔥</span>
-        <h1 class="text-lg md:text-xl font-bold text-slate-800">青年講道比賽系統</h1>
-        <span id="connStatus" class="text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">🟡 連線中...</span>
-      </div>
-      <div id="userBar" class="hidden items-center gap-3">
-        <span id="userInfo" class="text-sm font-medium text-slate-600"></span>
-        <button onclick="logout()" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-lg font-medium transition">登出</button>
+<div id="loader"><div class="spinner"></div><div id="loaderText">極速處理中...</div></div>
+
+<header>
+  <div class="flex-row" style="gap:8px;">
+    <h1>🔥 青年講道比賽系統</h1>
+    <span id="realtimeBadge" class="badge badge-green hidden" style="font-size:0.75rem;">🟢 即時連線中</span>
+  </div>
+  <div id="userHeaderInfo" class="flex-row hidden">
+    <span id="userBadge" class="badge badge-orange"></span>
+    <button class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.1); color:#fff; border-color:rgba(255,255,255,0.25);" onclick="refreshAllData()">🔄 重新整理</button>
+    <button class="btn btn-sm btn-danger" onclick="logout()">登出</button>
+  </div>
+</header>
+
+<div class="container">
+  <div id="loginView" class="card" style="max-width: 420px; margin: 40px auto;">
+    <h2>👋 歡迎登入系統</h2>
+    <p style="color:var(--slate); font-size:0.9rem; margin-top:-6px;">請輸入您的姓名與密碼進入工作台</p>
+    <label>登入姓名</label>
+    <input type="text" id="loginName" placeholder="請輸入姓名（例如：陳芷涵）" />
+    <label>登入密碼</label>
+    <input type="password" id="loginPass" placeholder="請輸入密碼" onkeyup="if(event.key==='Enter') handleLogin()" />
+    <button class="btn btn-primary" style="width:100%; margin-top:20px; padding:13px;" onclick="handleLogin()">進入系統 →</button>
+  </div>
+
+  <div id="appView" class="hidden">
+    <div id="adminRoleSwitcher" class="card hidden" style="background: linear-gradient(135deg, #fff7ed, #ffedd5); border-color: #fed7aa; padding: 14px 18px;">
+      <div class="flex-row" style="justify-content:space-between;">
+        <span style="font-weight:800; color:#9a3412;">🛡️ 管理者快捷支援切換：</span>
+        <div class="flex-row">
+          <button class="btn btn-sm btn-primary" id="swBtn_admin" onclick="switchAdminMode('admin')">⚙️ 管理者總控台</button>
+          <button class="btn btn-sm btn-outline" id="swBtn_staff" onclick="switchAdminMode('staff')">⏱️ 支援現場同工</button>
+          <button class="btn btn-sm btn-outline" id="swBtn_judge" onclick="switchAdminMode('judge')">⚖️ 支援評審打分</button>
+        </div>
       </div>
     </div>
-  </header>
 
-  <!-- 主內容區 -->
-  <main class="max-w-6xl mx-auto px-4 py-6">
+    <div id="leaderView" class="hidden"></div>
+    <div id="staffView" class="hidden"></div>
+    <div id="judgeView" class="hidden"></div>
+    <div id="adminView" class="hidden"></div>
+  </div>
+</div>
 
-    <!-- 1. 登入畫面 -->
-    <section id="loginView" class="max-w-md mx-auto bg-white rounded-2xl shadow-md p-6 md:p-8 mt-8">
-      <div class="text-center mb-6">
-        <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-indigo-100 text-indigo-600 text-2xl mb-3">📖</div>
-        <h2 class="text-xl font-bold text-slate-800">系統登入</h2>
-        <p class="text-sm text-slate-500 mt-1">請輸入姓名與密碼進入對應工作台</p>
-      </div>
-      <form onsubmit="handleLogin(event)" class="space-y-4">
-        <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">姓名</label>
-          <input type="text" id="loginName" required placeholder="請輸入完整姓名" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">密碼</label>
-          <input type="password" id="loginPass" required placeholder="請輸入密碼" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
-        </div>
-        <button type="submit" id="loginBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl shadow transition">登入系統</button>
-      </form>
-      <div id="loginError" class="hidden mt-4 p-3 rounded-xl bg-red-50 text-red-600 text-sm text-center font-medium"></div>
-    </section>
+<div id="genericModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modalTitle" style="margin:0;">標題</h3>
+      <button class="btn btn-sm btn-outline" onclick="closeModal()">✕ 關閉</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
 
-    <!-- 2. 小組長工作台 (leader) -->
-    <section id="leaderView" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl shadow-sm p-6">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <h2 class="text-lg font-bold text-slate-800">📋 小組參賽者資料與簡報上傳</h2>
-          <span id="leaderDeadlineBadge" class="text-xs px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium"></span>
-        </div>
-        <div id="leaderContestantList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-      </div>
-    </section>
+<script>
+  const SUPABASE_URL = 'https://orexdstxnufxurraevfv.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_iUEXwcf22myUFPDDzfqkTA_7MVAmeRL';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    <!-- 3. 現場同工工作台 (staff) -->
-    <section id="staffView" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl shadow-sm p-6">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">🎙️ 現場點名、抽籤排序與計時</h2>
-            <p class="text-xs text-slate-500 mt-0.5">比賽標準時間：8 分 00 秒 ～ 10 分 00 秒（未滿 8 分或超過 10 分，每滿 30 秒扣 0.5 分）</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="staffZoneSelect" onchange="renderStaffView()" class="px-3 py-1.5 border border-slate-300 rounded-lg text-sm font-medium bg-white"></select>
-            <button onclick="randomizeOrder()" class="bg-amber-500 hover:bg-amber-600 text-white text-sm px-3.5 py-1.5 rounded-lg font-medium shadow-sm transition">🎲 出席者隨機排序</button>
-          </div>
-        </div>
+  let currentUser = null;
+  let adminActiveMode = 'admin';
+  let appData = { settings: [], options: [], contestants: [], scores: [], judges: [] };
+  let realtimeChannel = null;
+  let swInterval = null;
+  let swSeconds = 0;
+  let isStaffOrderDirty = false;
+  let isJudgeFormDirty = false;
 
-        <!-- 碼表計時器 -->
-        <div class="bg-slate-900 text-white rounded-2xl p-5 mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div>
-            <div class="text-xs text-slate-400 mb-1">目前計時對象</div>
-            <select id="swTargetSelect" class="bg-slate-800 border border-slate-700 text-white text-sm rounded-lg px-3 py-2 min-w-[220px]"></select>
-          </div>
-          <div class="text-center">
-            <div id="swDisplay" class="text-4xl md:text-5xl font-mono font-bold tracking-wider text-emerald-400">00:00</div>
-            <div id="swPenaltyPreview" class="text-xs text-slate-300 mt-1">預估時間扣分：0 分</div>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button onclick="startSW()" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-xl text-sm font-bold transition">▶ 開始</button>
-            <button onclick="pauseSW()" class="bg-amber-600 hover:bg-amber-500 px-4 py-2 rounded-xl text-sm font-bold transition">⏸ 暫停</button>
-            <button onclick="resetSW()" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-xl text-sm font-bold transition">↺ 歸零</button>
-            <button onclick="submitSWTime()" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-xl text-sm font-bold shadow transition">💾 寫入成績</button>
-          </div>
-        </div>
+  function showLoader(msg = '處理中...') {
+    document.getElementById('loaderText').innerText = msg;
+    document.getElementById('loader').style.display = 'flex';
+  }
+  function hideLoader() {
+    document.getElementById('loader').style.display = 'none';
+  }
 
-        <!-- 參賽者點名與順序列表 -->
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-100 text-slate-600 border-b">
-                <th class="p-3">順序</th>
-                <th class="p-3">出席</th>
-                <th class="p-3">姓名 / 小組</th>
-                <th class="p-3">講題</th>
-                <th class="p-3">簡報</th>
-                <th class="p-3">計時 (秒)</th>
-                <th class="p-3">時間扣分</th>
-              </tr>
-            </thead>
-            <tbody id="staffTableBody" class="divide-y divide-slate-200"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+  async function handleLogin() {
+    const name = document.getElementById('loginName').value.trim();
+    const password = document.getElementById('loginPass').value.trim();
+    if (!name || !password) return alert('請輸入姓名與密碼');
 
-    <!-- 4. 評審工作台 (judge) -->
-    <section id="judgeView" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl shadow-sm p-6">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">⚖️ 評審評分與排名確認</h2>
-            <p class="text-xs text-slate-500 mt-0.5">總分 100 分（內容結構 40%、經文詮釋 30%、表達台風 30%）</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <select id="judgeZoneSelect" onchange="renderJudgeView()" class="px-3 py-1.5 border border-slate-300 rounded-lg text-sm font-medium bg-white"></select>
-            <button onclick="lockJudgeRanking()" class="bg-rose-600 hover:bg-rose-700 text-white text-sm px-4 py-1.5 rounded-lg font-bold shadow-sm transition">🔒 鎖定本區評分</button>
-          </div>
-        </div>
-        <div id="judgeContestantCards" class="space-y-4"></div>
-      </div>
-    </section>
+    showLoader('驗證身分中...');
+    try {
+      const { data, error } = await sb
+        .from('users')
+        .select('*')
+        .eq('name', name)
+        .eq('password', password)
+        .maybeSingle();
 
-    <!-- 5. 管理者工作台 (admin) -->
-    <section id="adminView" class="hidden space-y-6">
-      <!-- 快捷支援切換 -->
-      <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div class="text-sm font-semibold text-indigo-900">🛠️ 管理者快捷視角切換（測試與支援現場操作）：</div>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="switchPreviewRole('admin')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">管理者主控台</button>
-          <button onclick="switchPreviewRole('leader')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 border border-indigo-300 hover:bg-indigo-100">預覽小組長</button>
-          <button onclick="switchPreviewRole('staff')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 border border-indigo-300 hover:bg-indigo-100">預覽現場同工</button>
-          <button onclick="switchPreviewRole('judge')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 border border-indigo-300 hover:bg-indigo-100">預覽評審</button>
-        </div>
-      </div>
+      if (error) throw error;
+      if (!data) throw new Error('姓名或密碼錯誤，請重新確認！');
 
-      <!-- 各牧區階段與截止時間控制 -->
-      <div class="bg-white rounded-2xl shadow-sm p-6">
-        <h2 class="text-lg font-bold text-slate-800 mb-4">⚙️ 各牧區比賽階段與上傳截止時間設定</h2>
-        <div id="adminSettingsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-      </div>
-
-      <!-- Excel 匯入與總表匯出 -->
-      <div class="bg-white rounded-2xl shadow-sm p-6">
-        <h2 class="text-lg font-bold text-slate-800 mb-3">📊 Excel 資料批次匯入與總表匯出</h2>
-        <div class="flex flex-wrap items-center gap-3">
-          <input type="file" id="excelFileInput" accept=".xlsx,.xls" class="text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
-          <button onclick="importExcelData()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm px-4 py-2 rounded-xl font-semibold transition">⬆️ 開始匯入 Excel</button>
-          <button onclick="exportAllExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm px-4 py-2 rounded-xl font-semibold transition">⬇️ 匯出完整成績總表 (.xlsx)</button>
-        </div>
-      </div>
-
-      <!-- 即時總成績排行榜 -->
-      <div class="bg-white rounded-2xl shadow-sm p-6">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-lg font-bold text-slate-800">🏆 即時成績總覽</h2>
-          <select id="adminZoneFilter" onchange="renderAdminLeaderboard()" class="px-3 py-1.5 border border-slate-300 rounded-lg text-sm font-medium">
-            <option value="ALL">全部牧區</option>
-            <option value="國中">國中</option>
-            <option value="高中">高中</option>
-            <option value="大專">大專</option>
-            <option value="社青">社青</option>
-          </select>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-100 text-slate-600 border-b">
-                <th class="p-3">牧區</th>
-                <th class="p-3">順序</th>
-                <th class="p-3">姓名 / 小組</th>
-                <th class="p-3">講題</th>
-                <th class="p-3">計時 (秒)</th>
-                <th class="p-3">時間扣分</th>
-                <th class="p-3">評審平均</th>
-                <th class="p-3">最終總分</th>
-              </tr>
-            </thead>
-            <tbody id="adminLeaderboardBody" class="divide-y divide-slate-200"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <script>
-    // ==========================================
-    // 1. Supabase 連線設定（已填入您的專案金鑰）
-    // ==========================================
-    const SUPABASE_URL = 'https://orexdstxnufxurraevfv.supabase.co';
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9yZXhkc3R4bnVmeHVycmFldmZ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MTIyNTUsImV4cCI6MjA5MTI4ODI1NX0.C3y0k36Y2xZ_284F2G6i5qP-c0yW9H3M8V1L0K4N2R8';
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-    // 全域狀態
-    let currentUser = null;
-    let dbUsers = [];
-    let dbContestants = [];
-    let dbScores = [];
-    let dbSettings = [];
-    let dbOptions = [];
-
-    // 碼表狀態
-    let swTimer = null;
-    let swSeconds = 0;
-
-    // 初始化載入與 Realtime 訂閱
-    window.addEventListener('DOMContentLoaded', async () => {
-      await loadAllData();
-      setupRealtime();
-      const saved = sessionStorage.getItem('sermon_user');
-      if (saved) {
-        currentUser = JSON.parse(saved);
-        showDashboard();
-      }
-    });
-
-    async function loadAllData() {
-      try {
-        const [uRes, cRes, scRes, stRes, opRes] = await Promise.all([
-          sb.from('users').select('*'),
-          sb.from('contestants').select('*').order('order_num', { ascending: true }),
-          sb.from('scores').select('*'),
-          sb.from('settings').select('*'),
-          sb.from('options').select('*')
-        ]);
-        if (uRes.error) throw uRes.error;
-        dbUsers = uRes.data || [];
-        dbContestants = cRes.data || [];
-        dbScores = scRes.data || [];
-        dbSettings = stRes.data || [];
-        dbOptions = opRes.data || [];
-
-        const badge = document.getElementById('connStatus');
-        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium';
-        badge.textContent = '🟢 即時連線中';
-
-        if (currentUser) refreshCurrentView();
-      } catch (err) {
-        console.error('載入失敗:', err);
-        const badge = document.getElementById('connStatus');
-        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-red-100 text-red-800 font-medium';
-        badge.textContent = '🔴 連線異常';
-      }
+      currentUser = data;
+      sessionStorage.setItem('sermon_user_sb', JSON.stringify(currentUser));
+      adminActiveMode = currentUser.role;
+      setupRealtimeSubscription();
+      await refreshAllData();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      hideLoader();
     }
+  }
 
-    function setupRealtime() {
-      sb.channel('sermon-realtime')
-        .on('postgres_changes', { event: '*', schema: 'public' }, () => {
-          loadAllData();
-        })
-        .subscribe();
-    }
+  function logout() {
+    if (realtimeChannel) sb.removeChannel(realtimeChannel);
+    sessionStorage.removeItem('sermon_user_sb');
+    currentUser = null;
+    location.reload();
+  }
 
-    // 登入與登出
-    async function handleLogin(e) {
-      e.preventDefault();
-      const name = document.getElementById('loginName').value.trim();
-      const pass = document.getElementById('loginPass').value.trim();
-      const errBox = document.getElementById('loginError');
-      errBox.classList.add('hidden');
-
-      if (dbUsers.length === 0) await loadAllData();
-
-      const matched = dbUsers.find(u => String(u.name).trim() === name && String(u.password).trim() === pass);
-      if (!matched) {
-        errBox.textContent = '❌ 姓名或密碼錯誤，請重新確認！';
-        errBox.classList.remove('hidden');
-        return;
-      }
-
-      currentUser = matched;
-      sessionStorage.setItem('sermon_user', JSON.stringify(currentUser));
-      showDashboard();
-    }
-
-    function logout() {
-      currentUser = null;
-      sessionStorage.removeItem('sermon_user');
-      document.getElementById('userBar').classList.add('hidden');
-      document.getElementById('userBar').classList.remove('flex');
-      hideAllViews();
-      document.getElementById('loginView').classList.remove('hidden');
-    }
-
-    function hideAllViews() {
-      ['loginView', 'leaderView', 'staffView', 'judgeView', 'adminView'].forEach(id => {
-        document.getElementById(id).classList.add('hidden');
+  function setupRealtimeSubscription() {
+    if (realtimeChannel) return;
+    realtimeChannel = sb.channel('sermon-live-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'contestants' }, () => handleRealtimeEvent())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'scores' }, () => handleRealtimeEvent())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, () => handleRealtimeEvent())
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          document.getElementById('realtimeBadge').classList.remove('hidden');
+        }
       });
-    }
+  }
 
-    function showDashboard() {
-      hideAllViews();
-      document.getElementById('userBar').classList.remove('hidden');
-      document.getElementById('userBar').classList.add('flex');
-      document.getElementById('userInfo').textContent = `${currentUser.name}（${getRoleLabel(currentUser.role)} / ${currentUser.pastoral_zone || '全區'}）`;
-      refreshCurrentView();
-    }
+  let realtimeDebounce = null;
+  function handleRealtimeEvent() {
+    if (isStaffOrderDirty || isJudgeFormDirty) return;
+    clearTimeout(realtimeDebounce);
+    realtimeDebounce = setTimeout(() => {
+      refreshAllData(true);
+    }, 300);
+  }
 
-    function getRoleLabel(role) {
-      const map = { admin: '管理者', leader: '小組長', staff: '現場同工', judge: '評審' };
-      return map[role] || role;
-    }
+  function switchAdminMode(mode) {
+    if (isStaffOrderDirty && !confirm('您在同工頁面有修改上台順序尚未儲存，確定要離開嗎？')) return;
+    if (isJudgeFormDirty && !confirm('您在評審頁面有修改分數或評語尚未儲存，確定要離開嗎？')) return;
+    isStaffOrderDirty = false;
+    isJudgeFormDirty = false;
+    adminActiveMode = mode;
+    renderCurrentRoleView();
+  }
 
-    function refreshCurrentView() {
-      if (!currentUser) return;
-      const role = currentUser.role;
-      hideAllViews();
-      if (role === 'leader') {
-        document.getElementById('leaderView').classList.remove('hidden');
-        renderLeaderView();
-      } else if (role === 'staff') {
-        document.getElementById('staffView').classList.remove('hidden');
-        initZoneSelect('staffZoneSelect');
-        renderStaffView();
-      } else if (role === 'judge') {
-        document.getElementById('judgeView').classList.remove('hidden');
-        initZoneSelect('judgeZoneSelect');
-        renderJudgeView();
-      } else if (role === 'admin') {
-        document.getElementById('adminView').classList.remove('hidden');
-        renderAdminView();
+  async function refreshAllData(silent = false) {
+    if (!silent) showLoader('載入最新資料...');
+    try {
+      const [setRes, optRes, conRes, scoRes, usrRes] = await Promise.all([
+        sb.from('settings').select('*'),
+        sb.from('options').select('*').order('id', { ascending: true }),
+        sb.from('contestants').select('*').order('contestant_id', { ascending: true }),
+        sb.from('scores').select('*'),
+        sb.from('users').select('user_id, name, role, pastoral_zone, group_name, is_head_judge')
+      ]);
+
+      if (setRes.error) throw setRes.error;
+      if (optRes.error) throw optRes.error;
+      if (conRes.error) throw conRes.error;
+      if (scoRes.error) throw scoRes.error;
+      if (usrRes.error) throw usrRes.error;
+
+      appData.settings = setRes.data || [];
+      appData.options = optRes.data || [];
+      appData.contestants = conRes.data || [];
+      appData.scores = scoRes.data || [];
+      appData.judges = (usrRes.data || []).filter(u => u.role === 'judge');
+
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('userHeaderInfo').classList.remove('hidden');
+
+      const roleLabel = { leader: '小組長/參賽者', staff: '現場同工', judge: currentUser.is_head_judge ? '主評審' : '評審', admin: '管理者' };
+      document.getElementById('userBadge').innerText = `${currentUser.name}｜${roleLabel[currentUser.role]} (${currentUser.pastoral_zone})`;
+
+      if (currentUser.role === 'admin') {
+        document.getElementById('adminRoleSwitcher').classList.remove('hidden');
+      } else {
+        document.getElementById('adminRoleSwitcher').classList.add('hidden');
       }
-    }
 
-    function switchPreviewRole(targetRole) {
-      hideAllViews();
-      if (targetRole === 'admin') {
-        document.getElementById('adminView').classList.remove('hidden');
-        renderAdminView();
-      } else if (targetRole === 'leader') {
-        document.getElementById('adminView').classList.remove('hidden');
-        document.getElementById('leaderView').classList.remove('hidden');
-        renderLeaderView();
-      } else if (targetRole === 'staff') {
-        document.getElementById('adminView').classList.remove('hidden');
-        document.getElementById('staffView').classList.remove('hidden');
-        initZoneSelect('staffZoneSelect');
-        renderStaffView();
-      } else if (targetRole === 'judge') {
-        document.getElementById('adminView').classList.remove('hidden');
-        document.getElementById('judgeView').classList.remove('hidden');
-        initZoneSelect('judgeZoneSelect');
-        renderJudgeView();
+      if (!silent) {
+        isStaffOrderDirty = false;
+        isJudgeFormDirty = false;
       }
+      renderCurrentRoleView();
+    } catch (err) {
+      if (!silent) alert('載入資料失敗：' + err.message);
+    } finally {
+      if (!silent) hideLoader();
     }
+  }
 
-    function initZoneSelect(selectId) {
-      const sel = document.getElementById(selectId);
-      if (sel.options.length > 0) return;
-      const zones = ['國中', '高中', '大專', '社青'];
-      zones.forEach(z => {
-        const opt = document.createElement('option');
-        opt.value = z;
-        opt.textContent = `${z}牧區`;
-        if (currentUser.pastoral_zone === z) opt.selected = true;
-        sel.appendChild(opt);
+  function renderCurrentRoleView() {
+    ['leaderView', 'staffView', 'judgeView', 'adminView'].forEach(id => document.getElementById(id).classList.add('hidden'));
+
+    if (currentUser.role === 'admin') {
+      ['admin', 'staff', 'judge'].forEach(m => {
+        const btn = document.getElementById('swBtn_' + m);
+        btn.className = (adminActiveMode === m) ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline';
       });
+      if (adminActiveMode === 'admin') renderAdminView();
+      else if (adminActiveMode === 'staff') renderStaffView();
+      else if (adminActiveMode === 'judge') renderJudgeView();
+    } else if (currentUser.role === 'leader') {
+      renderLeaderView();
+    } else if (currentUser.role === 'staff') {
+      renderStaffView();
+    } else if (currentUser.role === 'judge') {
+      renderJudgeView();
+    }
+  }
+
+  function openModal(title, htmlContent) {
+    document.getElementById('modalTitle').innerText = title;
+    document.getElementById('modalBody').innerHTML = htmlContent;
+    document.getElementById('genericModal').style.display = 'flex';
+  }
+  function closeModal() {
+    document.getElementById('genericModal').style.display = 'none';
+  }
+
+  function renderLeaderView() {
+    const view = document.getElementById('leaderView');
+    view.classList.remove('hidden');
+
+    const myList = appData.contestants.filter(c =>
+      (currentUser.group_name && c.group_name === currentUser.group_name) || c.name === currentUser.name
+    );
+
+    if (myList.length === 0) {
+      view.innerHTML = `<div class="card"><h3>尚未建立參賽資料</h3><p>目前後台名單中查無您所屬小組或本人的參賽紀錄，請聯繫管理者確認。</p></div>`;
+      return;
     }
 
-    // ==========================================
-    // 小組長工作台邏輯
-    // ==========================================
-    function renderLeaderView() {
-      const container = document.getElementById('leaderContestantList');
-      const myList = currentUser.role === 'admin'
-        ? dbContestants
-        : dbContestants.filter(c => c.pastoral_zone === currentUser.pastoral_zone && (!currentUser.group_name || c.group_name === currentUser.group_name));
+    let html = `<div class="card"><h2>📤 參賽資料回填與 PPT 上傳</h2>
+      <p style="color:var(--slate);font-size:0.9rem;">請選擇參賽者，補齊聯絡電話並上傳講道簡報（重複上傳系統將自動加註 V2 版號）。</p>`;
 
-      const setting = dbSettings.find(s => s.pastoral_zone === currentUser.pastoral_zone);
-      document.getElementById('leaderDeadlineBadge').textContent = setting
-        ? `上傳截止：${setting.upload_deadline || '未設定'}（狀態：${setting.stage || 'UPLOAD'}）`
-        : '開放上傳中';
+    myList.forEach(c => {
+      const setting = appData.settings.find(s => s.pastoral_zone === c.pastoral_zone) || {};
+      const deadline = setting.upload_deadline ? new Date(setting.upload_deadline) : null;
+      const isExpired = deadline && (new Date() > deadline);
+      const isFinished = setting.stage === 'FINISHED';
+      const myFeedbacks = appData.scores.filter(s => s.contestant_id === c.contestant_id);
+      const sameZonePpts = appData.contestants.filter(x => x.pastoral_zone === c.pastoral_zone && x.ppt_url);
 
-      if (myList.length === 0) {
-        container.innerHTML = '<div class="col-span-2 text-center text-slate-500 py-8">目前尚無所屬小組的參賽者資料</div>';
-        return;
-      }
+      html += `
+        <div style="border:2px solid #e2e8f0; border-radius:14px; padding:18px; margin-bottom:16px; background:#fff;">
+          <div class="flex-row" style="justify-content:space-between;">
+            <strong style="font-size:1.15rem;">${c.name} <span class="badge badge-orange">${c.pastoral_zone}組 · ${c.group_name}</span></strong>
+            <button class="btn btn-sm btn-outline" onclick="openZonePptListModal('${c.pastoral_zone}')">📂 查看${c.pastoral_zone}組已上傳簡報 (${sameZonePpts.length}份)</button>
+          </div>
+          <p style="font-size:0.88rem; color:${isExpired ? 'var(--danger)' : 'var(--slate)'}; margin:8px 0;">
+            ⏰ 上傳截止時間：${setting.upload_deadline || '未設定'} ${isExpired ? '<strong>（已截止）</strong>' : ''}
+          </p>
 
-      container.innerHTML = myList.map(c => `
-        <div class="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50">
-          <div class="flex items-center justify-between">
+          <div class="grid-2">
             <div>
-              <span class="text-xs font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">${c.pastoral_zone}</span>
-              <span class="font-bold text-slate-800 ml-1">${c.name}</span>
-              <span class="text-xs text-slate-500">(${c.group_name || ''})</span>
+              <label>聯絡電話</label>
+              <div class="flex-row">
+                <input type="text" id="phone_${c.contestant_id}" value="${c.phone || ''}" placeholder="請輸入手機號碼" style="flex:1;" />
+                <button class="btn btn-primary btn-sm" onclick="saveLeaderPhone('${c.contestant_id}')">儲存電話</button>
+              </div>
             </div>
-            <span class="text-xs text-slate-500">編號：${c.contestant_id}</span>
+            <div>
+              <label>上傳講道 PPT（目前版本：${c.ppt_version > 0 ? 'V' + c.ppt_version : '尚未上傳'}）</label>
+              ${c.ppt_url ? `<div style="margin-bottom:6px;"><a href="${c.ppt_url}" target="_blank" style="color:var(--accent);font-weight:700;font-size:0.9rem;">🔗 下載檢視目前已上傳的簡報檔</a></div>` : ''}
+              <div class="flex-row">
+                <input type="file" id="file_${c.contestant_id}" accept=".ppt,.pptx,.pdf,.key" ${isExpired ? 'disabled' : ''} style="flex:1;" />
+                <button class="btn btn-success btn-sm" ${isExpired ? 'disabled' : ''} onclick="uploadLeaderPPT('${c.contestant_id}')">上傳檔案</button>
+              </div>
+            </div>
           </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">講道題目</label>
-            <div class="flex gap-2">
-              <input type="text" id="topic_${c.contestant_id}" value="${c.sermon_topic || ''}" placeholder="請輸入講道題目" class="flex-1 px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white">
-              <button onclick="saveTopic('${c.contestant_id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium">儲存題目</button>
+
+          ${isFinished ? `
+            <div style="margin-top:16px; padding-top:14px; border-top:2px dashed #e2e8f0;">
+              <h4 style="margin:0 0 10px; color:var(--primary);">🏆 賽後評審回饋總覽（最終名次：第 ${c.final_rank || '-'} 名）</h4>
+              ${myFeedbacks.length === 0 ? '<p style="font-size:0.9rem;color:#64748b;">尚無評語紀錄</p>' : myFeedbacks.map((fb, i) => `
+                <div style="background:#f8fafc; padding:12px; border-radius:10px; margin-bottom:8px; border:1px solid #e2e8f0; font-size:0.92rem;">
+                  <div><strong>評審 ${i + 1} 回饋：</strong></div>
+                  <div style="color:#065f46; margin-top:4px;">👍 優點：${fb.pros_selected || '無'}</div>
+                  <div style="color:#92400e; margin-top:2px;">💡 建議：${fb.cons_selected || '無'}</div>
+                  ${fb.comment ? `<div style="margin-top:4px; color:var(--navy);">💬 評語：${fb.comment}</div>` : ''}
+                </div>
+              `).join('')}
             </div>
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">簡報檔案（.ppt / .pptx / .pdf）</label>
-            <div class="flex flex-wrap items-center gap-2">
-              <input type="file" id="ppt_${c.contestant_id}" accept=".ppt,.pptx,.pdf" class="text-xs text-slate-600">
-              <button onclick="uploadPPT('${c.contestant_id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium">上傳簡報</button>
-            </div>
-            ${c.ppt_url ? `<div class="mt-2 text-xs text-emerald-700">✅ 已上傳：<a href="${c.ppt_url}" target="_blank" class="underline font-semibold">點此檢視 / 下載簡報</a></div>` : '<div class="mt-1 text-xs text-slate-400">尚未上傳簡報</div>'}
+          ` : ''}
+        </div>
+      `;
+    });
+    html += `</div>`;
+    view.innerHTML = html;
+  }
+
+  function openZonePptListModal(zone) {
+    const list = appData.contestants.filter(c => c.pastoral_zone === zone);
+    const rows = list.map(c => `
+      <tr>
+        <td>${c.group_name}</td>
+        <td><strong>${c.name}</strong></td>
+        <td>${c.ppt_url ? `<a href="${c.ppt_url}" target="_blank" class="btn btn-sm btn-accent">📥 下載 V${c.ppt_version}</a>` : '<span class="badge badge-red">尚未上傳</span>'}</td>
+      </tr>
+    `).join('');
+    openModal(`📂 ${zone}組 簡報上傳清單`, `<div class="table-wrap"><table><thead><tr><th>小組</th><th>姓名</th><th>簡報檔案</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+  }
+
+  async function saveLeaderPhone(contestant_id) {
+    const phone = document.getElementById(`phone_${contestant_id}`).value.trim();
+    showLoader('儲存聯絡電話...');
+    try {
+      const { error } = await sb.from('contestants').update({ phone }).eq('contestant_id', contestant_id);
+      if (error) throw error;
+      alert('聯絡電話已儲存！');
+      await refreshAllData(true);
+    } catch (e) { alert(e.message); }
+    finally { hideLoader(); }
+  }
+
+  async function uploadLeaderPPT(contestant_id) {
+    const fileInput = document.getElementById(`file_${contestant_id}`);
+    if (!fileInput.files || fileInput.files.length === 0) return alert('請先選擇要上傳的簡報檔案！');
+    const file = fileInput.files[0];
+    if (file.size > 50 * 1024 * 1024) return alert('檔案大小請勿超過 50MB！');
+
+    const target = appData.contestants.find(c => c.contestant_id === contestant_id);
+    const setting = appData.settings.find(s => s.pastoral_zone === target.pastoral_zone) || {};
+    if (setting.upload_deadline && new Date() > new Date(setting.upload_deadline)) {
+      return alert('已超過上傳截止時間，無法再上傳！');
+    }
+
+    const newVer = (Number(target.ppt_version) || 0) + 1;
+    const ext = file.name.includes('.') ? file.name.substring(file.name.lastIndexOf('.')) : '.pptx';
+    const verSuffix = newVer > 1 ? `(V${newVer})` : '';
+    const displayFileName = `${target.pastoral_zone}_${target.group_name}_${target.name}${verSuffix}${ext}`;
+    const storagePath = `${target.contestant_id}/${target.contestant_id}_v${newVer}${ext}`;
+
+    showLoader('極速上傳簡報至雲端中...');
+    try {
+      const { error: upErr } = await sb.storage.from('ppts').upload(storagePath, file, { upsert: true });
+      if (upErr) throw upErr;
+
+      const { data: urlData } = sb.storage.from('ppts').getPublicUrl(storagePath, { download: displayFileName });
+      const publicUrl = urlData.publicUrl;
+
+      const { error: dbErr } = await sb.from('contestants').update({
+        ppt_file_path: storagePath,
+        ppt_url: publicUrl,
+        ppt_version: newVer
+      }).eq('contestant_id', contestant_id);
+      if (dbErr) throw dbErr;
+
+      alert(`上傳成功！\n檔名已自動設定為：${displayFileName}`);
+      await refreshAllData(true);
+    } catch (err) {
+      alert('上傳失敗：' + err.message);
+    } finally {
+      hideLoader();
+    }
+  }
+
+  let selectedStaffZone = '';
+  let staffTab = 'attendance';
+
+  function switchStaffTab(newTab) {
+    if (staffTab === 'attendance' && isStaffOrderDirty) {
+      if (!confirm('⚠️ 提醒：您有修改「點名或上台順序」尚未儲存！確定要直接切換分頁嗎？')) return;
+      isStaffOrderDirty = false;
+    }
+    staffTab = newTab;
+    renderStaffView();
+  }
+
+  function renderStaffView() {
+    const view = document.getElementById('staffView');
+    view.classList.remove('hidden');
+
+    const canSwitchZone = (currentUser.role === 'admin' || currentUser.pastoral_zone === '全部');
+    if (!selectedStaffZone) {
+      selectedStaffZone = canSwitchZone ? '國中' : currentUser.pastoral_zone;
+    }
+
+    const zones = ['國中', '高中', '大專', '小社青'];
+    const zoneContestants = appData.contestants
+      .filter(c => c.pastoral_zone === selectedStaffZone)
+      .sort((a, b) => (Number(a.speaking_order) || 999) - (Number(b.speaking_order) || 999));
+
+    view.innerHTML = `
+      <div class="card">
+        <div class="flex-row" style="justify-content:space-between; margin-bottom:14px;">
+          <h2 style="margin:0;">🎤 現場同工工作台</h2>
+          <div class="flex-row">
+            <span style="font-weight:700; font-size:0.9rem;">負責牧區：</span>
+            ${canSwitchZone ? `
+              <select style="width:auto; padding:7px 12px;" onchange="if(isStaffOrderDirty && !confirm('尚有未儲存的順序修改，確定切換牧區？')) return; isStaffOrderDirty=false; selectedStaffZone=this.value; renderStaffView();">
+                ${zones.map(z => `<option value="${z}" ${z === selectedStaffZone ? 'selected' : ''}>${z}組</option>`).join('')}
+              </select>
+            ` : `<span class="badge badge-orange" style="font-size:0.95rem; padding:6px 14px;">🔒 ${selectedStaffZone}組（已鎖定）</span>`}
           </div>
         </div>
-      `).join('');
+        <div class="tabs">
+          <button class="tab-btn ${staffTab==='attendance'?'active':''}" onclick="switchStaffTab('attendance')">1. 賽前點名與隨機排序</button>
+          <button class="tab-btn ${staffTab==='sermon'?'active':''}" onclick="switchStaffTab('sermon')">2. 登記標題與經文</button>
+          <button class="tab-btn ${staffTab==='timer'?'active':''}" onclick="switchStaffTab('timer')">3. 現場碼表計時</button>
+        </div>
+        <div id="staffTabContent"></div>
+      </div>
+    `;
+
+    const tabContainer = document.getElementById('staffTabContent');
+    if (staffTab === 'attendance') renderStaffAttendance(tabContainer, zoneContestants);
+    else if (staffTab === 'sermon') renderStaffSermon(tabContainer, zoneContestants);
+    else if (staffTab === 'timer') renderStaffTimer(tabContainer, zoneContestants);
+  }
+
+  function renderStaffAttendance(container, list) {
+    container.innerHTML = `
+      <div style="background:#f8fafc; padding:12px; border-radius:12px; margin-bottom:12px; border:1px solid #e2e8f0;">
+        <div style="font-size:0.9rem; color:var(--slate); margin-bottom:10px;">
+          <strong>操作步驟：</strong>① 勾選出席（列會變綠色）→ ② 點擊「儲存點名與順序」→ ③ 按「🎲 一鍵隨機安排上台順序並儲存」。
+        </div>
+        <div class="flex-row">
+          <button class="btn btn-primary btn-sm" onclick="saveAttendanceChanges()">💾 儲存點名與順序</button>
+          <button class="btn btn-warning btn-sm" onclick="triggerRandomizeOrder()">🎲 一鍵隨機安排上台順序並儲存</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th class="nowrap">出席</th><th class="nowrap">上台順序</th><th>小組</th><th>姓名</th><th class="nowrap">PPT狀態</th></tr>
+          </thead>
+          <tbody>
+            ${list.map(c => `
+              <tr data-cid="${c.contestant_id}" class="${c.is_present ? 'row-present' : ''}">
+                <td><input type="checkbox" class="att-check" style="width:22px;height:22px;cursor:pointer;" ${c.is_present ? 'checked' : ''} onchange="onAttendanceRowChange(this)" /></td>
+                <td><input type="number" class="att-order" value="${c.speaking_order || 0}" style="width:72px; padding:7px;" onchange="isStaffOrderDirty=true;" /></td>
+                <td>${c.group_name}</td>
+                <td><strong>${c.name}</strong></td>
+                <td class="nowrap">${c.ppt_url ? `<a href="${c.ppt_url}" target="_blank" class="badge badge-green">V${c.ppt_version} 下載</a>` : '<span class="badge badge-red">未傳</span>'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function onAttendanceRowChange(checkbox) {
+    isStaffOrderDirty = true;
+    const tr = checkbox.closest('tr');
+    if (checkbox.checked) tr.classList.add('row-present');
+    else tr.classList.remove('row-present');
+  }
+
+  async function saveAttendanceChanges() {
+    const rows = document.querySelectorAll('#staffTabContent tbody tr');
+    showLoader('儲存點名與順序...');
+    try {
+      const promises = Array.from(rows).map(tr => {
+        const cid = tr.dataset.cid;
+        const is_present = tr.querySelector('.att-check').checked;
+        const speaking_order = is_present ? (parseInt(tr.querySelector('.att-order').value, 10) || 0) : 0;
+        return sb.from('contestants').update({ is_present, speaking_order }).eq('contestant_id', cid);
+      });
+      await Promise.all(promises);
+      isStaffOrderDirty = false;
+      alert('點名與上台順序已儲存！');
+      await refreshAllData(true);
+    } catch (e) { alert(e.message); }
+    finally { hideLoader(); }
+  }
+
+  async function triggerRandomizeOrder() {
+    if (isStaffOrderDirty) {
+      return alert('⚠️ 您剛剛修改了出席勾選或順序但尚未儲存，請先按「💾 儲存點名與順序」後再進行隨機抽籤！');
+    }
+    const presentList = appData.contestants.filter(c => c.pastoral_zone === selectedStaffZone && c.is_present);
+    if (presentList.length === 0) return alert('該牧區目前沒有已勾選「出席」並儲存的參賽者！');
+
+    if (!confirm(`確定要將【${selectedStaffZone}組】所有 ${presentList.length} 位已出席參賽者進行隨機抽籤並直接寫入儲存嗎？`)) return;
+
+    const shuffled = [...presentList];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
 
-    async function saveTopic(cid) {
-      const val = document.getElementById(`topic_${cid}`).value.trim();
-      const { error } = await sb.from('contestants').update({ sermon_topic: val }).eq('contestant_id', cid);
-      if (error) return alert('儲存失敗：' + error.message);
-      alert('✅ 講道題目已更新！');
-      loadAllData();
+    showLoader('隨機抽籤並寫入系統...');
+    try {
+      await Promise.all(shuffled.map((c, idx) =>
+        sb.from('contestants').update({ speaking_order: idx + 1 }).eq('contestant_id', c.contestant_id)
+      ));
+      alert(`已完成 ${shuffled.length} 位出席者的隨機上台排序並儲存！`);
+      await refreshAllData(true);
+    } catch (e) { alert(e.message); }
+    finally { hideLoader(); }
+  }
+
+  let selectedSermonCid = '';
+  function renderStaffSermon(container, list) {
+    if (list.length === 0) {
+      container.innerHTML = '<p>本牧區尚無參賽者名單。</p>';
+      return;
+    }
+    if (!selectedSermonCid || !list.some(c => c.contestant_id === selectedSermonCid)) {
+      const nextUnfilled = list.find(c => !c.sermon_title || !c.scripture);
+      selectedSermonCid = nextUnfilled ? nextUnfilled.contestant_id : list[0].contestant_id;
     }
 
-    async function uploadPPT(cid) {
-      const input = document.getElementById(`ppt_${cid}`);
-      if (!input.files || input.files.length === 0) return alert('請先選擇要上傳的簡報檔案！');
-      const file = input.files[0];
-      const ext = file.name.split('.').pop();
-      const filePath = `${cid}/${cid}_${Date.now()}.${ext}`;
+    const scriptures = appData.options.filter(o => o.category === 'scripture' && (o.pastoral_zone === '全部' || o.pastoral_zone === selectedStaffZone));
+    const currC = list.find(c => c.contestant_id === selectedSermonCid);
+    const isDone = !!(currC.sermon_title && currC.scripture);
 
-      const { error: upErr } = await sb.storage.from('ppts').upload(filePath, file, { upsert: true });
-      if (upErr) return alert('檔案上傳失敗（請確認 Supabase Storage 已建立 ppts 公開儲存桶）：' + upErr.message);
+    container.innerHTML = `
+      <label>選擇參賽者（綠色代表已完成登記）</label>
+      <select id="sermonCid" onchange="selectedSermonCid=this.value; renderStaffView();" style="background:${isDone ? '#ecfdf5' : '#fff'}; border-color:${isDone ? 'var(--success)' : 'var(--border)'};">
+        ${list.map(c => {
+          const done = !!(c.sermon_title && c.scripture);
+          return `<option value="${c.contestant_id}" ${c.contestant_id === selectedSermonCid ? 'selected' : ''}>
+            ${done ? '✅ [已登記]' : '⏳ [待登記]'} 順序${c.speaking_order || '-'}｜${c.group_name} - ${c.name}
+          </option>`;
+        }).join('')}
+      </select>
 
-      const { data: pub } = sb.storage.from('ppts').getPublicUrl(filePath);
-      const { error: dbErr } = await sb.from('contestants').update({
-        ppt_file_path: filePath,
-        ppt_url: pub.publicUrl
-      }).eq('contestant_id', cid);
+      <div style="background:${isDone ? '#ecfdf5' : '#fff'}; border:2px solid ${isDone ? '#a7f3d0' : '#e2e8f0'}; border-radius:14px; padding:16px; margin-top:14px;">
+        <div class="flex-row" style="justify-content:space-between;">
+          <strong>目前編輯：${currC.group_name} - ${currC.name}</strong>
+          ${isDone ? '<span class="badge badge-green">已完成登記</span>' : '<span class="badge badge-amber">尚未登記</span>'}
+        </div>
+        <label>講道標題</label>
+        <input type="text" id="sermonTitleInput" value="${currC.sermon_title || ''}" placeholder="請輸入講道標題" />
+        <label>選擇主題經文</label>
+        <select id="sermonScriptureSelect" onchange="previewSelectedScripture()">
+          <option value="">-- 請選擇主題經文 --</option>
+          ${scriptures.map(s => `<option value="${s.item_text}" data-content="${encodeURIComponent(s.extra_text || '')}" ${s.item_text === currC.scripture ? 'selected' : ''}>${s.item_text}</option>`).join('')}
+        </select>
+        <label>經文內容全文預覽（系統自動帶入）</label>
+        <textarea id="sermonContentPreview" rows="4" readonly style="background:#f8fafc; color:#334155;">${currC.scripture_content || ''}</textarea>
+        <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="saveSermonData()">💾 儲存並自動跳下一位</button>
+      </div>
+    `;
+  }
 
-      if (dbErr) return alert('更新資料表連結失敗：' + dbErr.message);
-      alert('✅ 簡報上傳成功！');
-      loadAllData();
+  function previewSelectedScripture() {
+    const sel = document.getElementById('sermonScriptureSelect');
+    const opt = sel.options[sel.selectedIndex];
+    const content = opt && opt.dataset.content ? decodeURIComponent(opt.dataset.content) : '';
+    document.getElementById('sermonContentPreview').value = content;
+  }
+
+  async function saveSermonData() {
+    const contestant_id = selectedSermonCid;
+    const sermon_title = document.getElementById('sermonTitleInput').value.trim();
+    const scripture = document.getElementById('sermonScriptureSelect').value;
+    const scripture_content = document.getElementById('sermonContentPreview').value;
+    if (!sermon_title || !scripture) return alert('請填寫講道標題並選擇主題經文！');
+
+    showLoader('儲存講道資訊...');
+    try {
+      const { error } = await sb.from('contestants').update({ sermon_title, scripture, scripture_content }).eq('contestant_id', contestant_id);
+      if (error) throw error;
+
+      const zoneList = appData.contestants
+        .filter(c => c.pastoral_zone === selectedStaffZone)
+        .sort((a, b) => (Number(a.speaking_order) || 999) - (Number(b.speaking_order) || 999));
+      const currIdx = zoneList.findIndex(c => c.contestant_id === contestant_id);
+      const nextC = zoneList.slice(currIdx + 1).find(c => c.contestant_id !== contestant_id && (!c.sermon_title || !c.scripture)) || zoneList[currIdx + 1];
+      if (nextC) selectedSermonCid = nextC.contestant_id;
+      await refreshAllData(true);
+    } catch (e) { alert(e.message); }
+    finally { hideLoader(); }
+  }
+
+  let selectedTimerCid = '';
+  function renderStaffTimer(container, list) {
+    const presentList = list.filter(c => c.is_present);
+    if (presentList.length === 0) {
+      container.innerHTML = '<p style="color:var(--danger);font-weight:700;">尚無已出席參賽者，請先至「1. 賽前點名」勾選出席並儲存。</p>';
+      return;
+    }
+    if (!selectedTimerCid || !presentList.some(c => c.contestant_id === selectedTimerCid)) {
+      const nextUntimed = presentList.find(c => !Number(c.duration_seconds));
+      selectedTimerCid = nextUntimed ? nextUntimed.contestant_id : presentList[0].contestant_id;
     }
 
-    // ==========================================
-    // 現場同工工作台邏輯
-    // ==========================================
-    function renderStaffView() {
-      const zone = document.getElementById('staffZoneSelect').value;
-      const list = dbContestants.filter(c => c.pastoral_zone === zone);
+    const currC = presentList.find(c => c.contestant_id === selectedTimerCid);
+    const hasTimed = Number(currC.duration_seconds) > 0;
+    const isRunning = !!swInterval;
 
-      const swSel = document.getElementById('swTargetSelect');
-      const prevVal = swSel.value;
-      swSel.innerHTML = list.map(c => `<option value="${c.contestant_id}">${c.order_num ? '#' + c.order_num + ' ' : ''}${c.name} (${c.group_name || ''})</option>`).join('');
-      if (prevVal) swSel.value = prevVal;
+    container.innerHTML = `
+      <label>選擇目前上台計時的參賽者（綠色代表已完成計時）</label>
+      <select id="timerCid" onchange="selectedTimerCid=this.value; resetSW(); renderStaffView();" style="background:${hasTimed ? '#ecfdf5' : '#fff'}; border-color:${hasTimed ? 'var(--success)' : 'var(--border)'};">
+        ${presentList.map(c => {
+          const timed = Number(c.duration_seconds) > 0;
+          return `<option value="${c.contestant_id}" ${c.contestant_id === selectedTimerCid ? 'selected' : ''}>
+            ${timed ? `✅ [${formatSec(c.duration_seconds)}]` : '⏱️ [未計時]'} 順序${c.speaking_order}｜${c.group_name} - ${c.name}
+          </option>`;
+        }).join('')}
+      </select>
 
-      const tbody = document.getElementById('staffTableBody');
-      tbody.innerHTML = list.map(c => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-3 font-bold text-indigo-600">${c.order_num || '-'}</td>
-          <td class="p-3">
-            <input type="checkbox" ${c.is_present ? 'checked' : ''} onchange="togglePresent('${c.contestant_id}', this.checked)" class="w-4 h-4 accent-indigo-600">
-          </td>
-          <td class="p-3 font-medium">${c.name} <span class="text-xs text-slate-400">(${c.group_name || ''})</span></td>
-          <td class="p-3 text-slate-600">${c.sermon_topic || '-'}</td>
-          <td class="p-3">${c.ppt_url ? `<a href="${c.ppt_url}" target="_blank" class="text-indigo-600 underline text-xs font-semibold">下載</a>` : '<span class="text-xs text-slate-400">無</span>'}</td>
-          <td class="p-3 font-mono">${c.duration_sec || 0} 秒</td>
-          <td class="p-3 font-semibold text-rose-600">${c.time_penalty || 0}</td>
-        </tr>
-      `).join('');
-    }
+      <div style="margin-top:8px; font-size:0.92rem;">
+        ${hasTimed ? `已存時間：<strong style="color:var(--success);">${formatSec(currC.duration_seconds)}</strong>（時間扣分：<span style="color:var(--danger);font-weight:800;">-${currC.time_penalty} 分</span>）` : '<span style="color:var(--slate);">尚未記錄時間</span>'}
+      </div>
 
-    async function togglePresent(cid, checked) {
-      await sb.from('contestants').update({ is_present: checked }).eq('contestant_id', cid);
-      loadAllData();
-    }
+      <div class="stopwatch-box" id="swDisplay">${formatSec(swSeconds)}</div>
 
-    async function randomizeOrder() {
-      const zone = document.getElementById('staffZoneSelect').value;
-      const presentList = dbContestants.filter(c => c.pastoral_zone === zone && c.is_present);
-      if (presentList.length === 0) return alert('請先勾選出席的參賽者！');
+      <div class="flex-row" style="justify-content:center; gap:12px;">
+        <button id="swToggleBtn" class="btn ${isRunning ? 'btn-warning' : 'btn-success'}" style="min-width:155px; padding:13px 20px; font-size:1.05rem;" onclick="toggleSW()">
+          ${isRunning ? '⏸ 暫停計時' : (swSeconds > 0 ? '▶ 繼續計時' : '▶ 開始計時')}
+        </button>
+        <button class="btn btn-outline" onclick="resetSW()">↺ 歸零</button>
+        <button class="btn btn-primary" onclick="submitSWTime(swSeconds)">⏹ 結束並寫入系統</button>
+      </div>
 
-      const shuffled = [...presentList].sort(() => Math.random() - 0.5);
-      for (let i = 0; i < shuffled.length; i++) {
-        await sb.from('contestants').update({ order_num: i + 1 }).eq('contestant_id', shuffled[i].contestant_id);
-      }
-      alert(`✅ 已完成 ${zone}牧區 ${shuffled.length} 位出席者隨機排序！`);
-      loadAllData();
-    }
+      <div style="margin-top:20px; padding:14px; background:#f8fafc; border-radius:12px; border:1px dashed #cbd5e1;">
+        <div style="font-weight:700; font-size:0.9rem; margin-bottom:8px; color:var(--navy);">⌨️ 或直接手動輸入時間（補登/備援用）：</div>
+        <div class="flex-row">
+          <input type="number" id="manualMin" min="0" max="59" placeholder="分 (例如 8)" style="width:110px;" />
+          <span>分</span>
+          <input type="number" id="manualSec" min="0" max="59" placeholder="秒 (例如 35)" style="width:110px;" />
+          <span>秒</span>
+          <button class="btn btn-accent btn-sm" onclick="submitManualTime()">寫入手動時間</button>
+        </div>
+      </div>
 
-    function calcTimePenalty(sec) {
-      if (sec <= 0) return 0;
-      if (sec < 480) {
-        const diff = 480 - sec;
-        return Math.floor(diff / 30) * 0.5;
-      }
-      if (sec > 600) {
-        const diff = sec - 600;
-        return Math.floor(diff / 30) * 0.5;
-      }
-      return 0;
-    }
+      <p style="text-align:center; font-size:0.85rem; color:var(--slate); margin-top:14px;">
+        規定時間：<strong>08:00 ～ 10:00</strong>。不足 8 分或超過 10 分，每滿 30 秒自動扣 <strong>0.5 分</strong>。
+      </p>
+    `;
+  }
 
-    function updateSWDisplay() {
-      const mins = String(Math.floor(swSeconds / 60)).padStart(2, '0');
-      const secs = String(swSeconds % 60).padStart(2, '0');
-      document.getElementById('swDisplay').textContent = `${mins}:${secs}`;
-      const pen = calcTimePenalty(swSeconds);
-      document.getElementById('swPenaltyPreview').textContent = `預估時間扣分：${pen} 分（總秒數：${swSeconds} 秒）`;
-    }
-
-    function startSW() {
-      if (swTimer) return;
-      swTimer = setInterval(() => {
+  function formatSec(sec) {
+    const s = Number(sec) || 0;
+    const m = String(Math.floor(s / 60)).padStart(2, '0');
+    const r = String(s % 60).padStart(2, '0');
+    return `${m}:${r}`;
+  }
+  function toggleSW() {
+    if (swInterval) pauseSW();
+    else {
+      swInterval = setInterval(() => {
         swSeconds++;
-        updateSWDisplay();
+        const el = document.getElementById('swDisplay');
+        if (el) el.innerText = formatSec(swSeconds);
       }, 1000);
+      updateSWButtonUI();
     }
-
-    function pauseSW() {
-      clearInterval(swTimer);
-      swTimer = null;
+  }
+  function pauseSW() {
+    clearInterval(swInterval);
+    swInterval = null;
+    updateSWButtonUI();
+  }
+  function resetSW() {
+    pauseSW();
+    swSeconds = 0;
+    const el = document.getElementById('swDisplay');
+    if (el) el.innerText = '00:00';
+    updateSWButtonUI();
+  }
+  function updateSWButtonUI() {
+    const btn = document.getElementById('swToggleBtn');
+    if (!btn) return;
+    if (swInterval) {
+      btn.className = 'btn btn-warning';
+      btn.innerText = '⏸ 暫停計時';
+    } else {
+      btn.className = 'btn btn-success';
+      btn.innerText = swSeconds > 0 ? '▶ 繼續計時' : '▶ 開始計時';
     }
+  }
+  function submitManualTime() {
+    const m = parseInt(document.getElementById('manualMin').value, 10) || 0;
+    const s = parseInt(document.getElementById('manualSec').value, 10) || 0;
+    if (m < 0 || s < 0 || s > 59) return alert('請輸入正確的分與秒（秒數需在 0～59 之間）！');
+    const total = m * 60 + s;
+    if (total === 0) return alert('總時間不可為 0 秒！');
+    submitSWTime(total);
+  }
+  async function submitSWTime(totalSeconds) {
+    pauseSW();
+    const cid = selectedTimerCid;
+    if (!cid) return alert('請選擇參賽者');
+    if (totalSeconds === 0) return alert('目前秒數為 0，請先計時！');
+    if (!confirm(`確定要將時間【${formatSec(totalSeconds)}】（共 ${totalSeconds} 秒）寫入系統並計算扣分嗎？`)) return;
 
-    function resetSW() {
-      pauseSW();
-      swSeconds = 0;
-      updateSWDisplay();
-    }
+    let penalty = 0;
+    if (totalSeconds < 480) penalty = Math.floor((480 - totalSeconds) / 30) * 0.5;
+    else if (totalSeconds > 600) penalty = Math.floor((totalSeconds - 600) / 30) * 0.5;
+    penalty = Math.round(penalty * 1000) / 1000;
 
-    async function submitSWTime() {
-      const cid = document.getElementById('swTargetSelect').value;
-      if (!cid) return alert('請選擇計時對象！');
-      pauseSW();
-      const pen = calcTimePenalty(swSeconds);
+    showLoader('寫入計時結果...');
+    try {
       const { error } = await sb.from('contestants').update({
-        duration_sec: swSeconds,
-        time_penalty: pen
+        duration_seconds: totalSeconds,
+        time_penalty: penalty
       }).eq('contestant_id', cid);
+      if (error) throw error;
 
-      if (error) return alert('寫入計時失敗：' + error.message);
-      alert(`✅ 已寫入計時成績：${swSeconds} 秒（扣分 ${pen} 分）`);
-      loadAllData();
-    }
+      const existingScores = appData.scores.filter(s => s.contestant_id === cid);
+      await Promise.all(existingScores.map(s => {
+        const newFinal = Math.round((Number(s.judge_raw_total) - penalty) * 1000) / 1000;
+        return sb.from('scores').update({ judge_final_score: newFinal }).eq('score_id', s.score_id);
+      }));
 
-    // ==========================================
-    // 評審工作台邏輯
-    // ==========================================
-    function renderJudgeView() {
-      const zone = document.getElementById('judgeZoneSelect').value;
-      const list = dbContestants.filter(c => c.pastoral_zone === zone && c.is_present);
-      const container = document.getElementById('judgeContestantCards');
+      alert(`時間已儲存！\n總秒數：${formatSec(totalSeconds)}\n時間違規扣分：-${penalty} 分`);
+      resetSW();
 
-      if (list.length === 0) {
-        container.innerHTML = '<div class="text-center text-slate-500 py-8">此牧區目前尚無已報到出席的參賽者</div>';
+      const presentList = appData.contestants
+        .filter(c => c.pastoral_zone === selectedStaffZone && c.is_present)
+        .sort((a, b) => (Number(a.speaking_order) || 999) - (Number(b.speaking_order) || 999));
+      const currIdx = presentList.findIndex(c => c.contestant_id === cid);
+      const nextC = presentList.slice(currIdx + 1).find(c => c.contestant_id !== cid && !Number(c.duration_seconds)) || presentList[currIdx + 1];
+      if (nextC) selectedTimerCid = nextC.contestant_id;
+      await refreshAllData(true);
+    } catch (e) { alert(e.message); }
+    finally { hideLoader(); }
+  }
+
+  let selectedJudgeZone = '';
+  let selectedJudgeCid = '';
+  let personalRankDraft = [];
+  let zoneFinalRankDraft = [];
+
+  function handleJudgeContestantSwitch(newCid) {
+    if (isJudgeFormDirty) {
+      if (!confirm('⚠️ 提醒：您剛剛調整了這位參賽者的分數或講評但尚未儲存！\n確定要直接切換到下一位嗎？（按「取消」可留下來按儲存）')) {
+        document.getElementById('judgeSelectCid').value = selectedJudgeCid;
         return;
       }
+      isJudgeFormDirty = false;
+    }
+    selectedJudgeCid = newCid;
+    renderJudgeView();
+  }
 
-      container.innerHTML = list.map(c => {
-        const myScore = dbScores.find(s => s.contestant_id === c.contestant_id && s.judge_id === currentUser.user_id) || {};
-        return `
-          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span class="font-bold text-indigo-600 mr-1">#${c.order_num || '-'}</span>
-                <span class="font-bold text-slate-800 text-base">${c.name}</span>
-                <span class="text-xs text-slate-500">（${c.group_name || ''}）</span>
-                <span class="ml-2 text-sm font-medium text-slate-700">題目：${c.sermon_topic || '未填寫'}</span>
-              </div>
-              <span class="text-xs px-2.5 py-1 rounded bg-white border text-slate-600">時間：${c.duration_sec || 0} 秒（扣 ${c.time_penalty || 0} 分）</span>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div>
-                <label class="block text-xs text-slate-600 mb-1">內容結構 (滿分 40)</label>
-                <input type="number" min="0" max="40" step="0.5" id="sc1_${c.contestant_id}" value="${myScore.score_structure ?? ''}" class="w-full px-3 py-1.5 border rounded-lg bg-white text-sm">
-              </div>
-              <div>
-                <label class="block text-xs text-slate-600 mb-1">經文詮釋 (滿分 30)</label>
-                <input type="number" min="0" max="30" step="0.5" id="sc2_${c.contestant_id}" value="${myScore.score_scripture ?? ''}" class="w-full px-3 py-1.5 border rounded-lg bg-white text-sm">
-              </div>
-              <div>
-                <label class="block text-xs text-slate-600 mb-1">表達台風 (滿分 30)</label>
-                <input type="number" min="0" max="30" step="0.5" id="sc3_${c.contestant_id}" value="${myScore.score_delivery ?? ''}" class="w-full px-3 py-1.5 border rounded-lg bg-white text-sm">
-              </div>
-            </div>
-            <div class="flex flex-col md:flex-row gap-2">
-              <input type="text" id="cmt_${c.contestant_id}" value="${myScore.comment || ''}" placeholder="評語與建議（選填）" class="flex-1 px-3 py-1.5 border rounded-lg bg-white text-sm">
-              <button onclick="submitScore('${c.contestant_id}', '${zone}')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm px-4 py-1.5 rounded-lg font-semibold transition">送出評分</button>
-            </div>
-          </div>
-        `;
-      }).join('');
+  function renderJudgeView() {
+    const view = document.getElementById('judgeView');
+    view.classList.remove('hidden');
+
+    if (currentUser.role === 'admin') {
+      if (!selectedJudgeZone) selectedJudgeZone = '國中';
+    } else {
+      selectedJudgeZone = currentUser.pastoral_zone;
     }
 
-    async function submitScore(cid, zone) {
-      const s1 = parseFloat(document.getElementById(`sc1_${cid}`).value) || 0;
-      const s2 = parseFloat(document.getElementById(`sc2_${cid}`).value) || 0;
-      const s3 = parseFloat(document.getElementById(`sc3_${cid}`).value) || 0;
-      const comment = document.getElementById(`cmt_${cid}`).value.trim();
-      const total = s1 + s2 + s3;
-      const scoreId = `${cid}_${currentUser.user_id}`;
+    const zone = selectedJudgeZone;
+    const setting = appData.settings.find(s => s.pastoral_zone === zone) || { stage: 'SCORING' };
+    const stage = setting.stage;
 
+    const presentContestants = appData.contestants
+      .filter(c => c.pastoral_zone === zone && c.is_present)
+      .sort((a, b) => (Number(a.speaking_order) || 999) - (Number(b.speaking_order) || 999));
+
+    const zoneSelectorHtml = currentUser.role === 'admin' ? `
+      <div class="flex-row" style="margin-bottom:12px;">
+        <strong>支援牧區：</strong>
+        <select style="width:auto;padding:6px 12px;" onchange="selectedJudgeZone=this.value; selectedJudgeCid=''; renderJudgeView();">
+          ${['國中','高中','大專','小社青'].map(z => `<option value="${z}" ${z===zone?'selected':''}>${z}組</option>`).join('')}
+        </select>
+      </div>` : '';
+
+    if (presentContestants.length === 0) {
+      view.innerHTML = `<div class="card">${zoneSelectorHtml}<h3>尚未有已報到參賽者</h3><p>請等待現場同工完成【${zone}組】賽前點名與抽籤排序。</p></div>`;
+      return;
+    }
+
+    if (stage === 'DISCUSSION' || stage === 'FINISHED') {
+      renderJudgeDiscussionView(view, zone, presentContestants, stage, zoneSelectorHtml);
+      return;
+    }
+
+    const myScores = appData.scores.filter(s => s.judge_id === currentUser.user_id && s.pastoral_zone === zone);
+    const isPersonalLocked = myScores.length >= presentContestants.length && myScores.every(s => s.is_rank_locked);
+
+    if (!selectedJudgeCid || !presentContestants.some(c => c.contestant_id === selectedJudgeCid)) {
+      const nextUnscored = presentContestants.find(c => !myScores.some(s => s.contestant_id === c.contestant_id));
+      selectedJudgeCid = nextUnscored ? nextUnscored.contestant_id : presentContestants[0].contestant_id;
+    }
+
+    const currC = presentContestants.find(c => c.contestant_id === selectedJudgeCid);
+    const existingScore = myScores.find(s => s.contestant_id === currC.contestant_id);
+    const isScoredAlready = !!existingScore;
+
+    const prosOptions = appData.options.filter(o => o.category === 'pro');
+    const consOptions = appData.options.filter(o => o.category === 'con');
+    const savedPros = existingScore ? (existingScore.pros_selected || '').split(',').filter(Boolean) : [];
+    const savedCons = existingScore ? (existingScore.cons_selected || '').split(',').filter(Boolean) : [];
+
+    const initOrg = existingScore ? Number(existingScore.score_org) : 8.0;
+    const initContent = existingScore ? Number(existingScore.score_content) : 8.0;
+    const initDelivery = existingScore ? Number(existingScore.score_delivery) : 8.0;
+    const initAudience = existingScore ? Number(existingScore.score_audience) : 8.0;
+    const initWeighted = Math.round((initOrg * 0.4 + initContent * 0.4 + initDelivery * 0.1 + initAudience * 0.1) * 1000) / 1000;
+
+    const scoredList = presentContestants
+      .filter(c => myScores.some(s => s.contestant_id === c.contestant_id))
+      .map(c => {
+        const s = myScores.find(x => x.contestant_id === c.contestant_id);
+        return {
+          contestant_id: c.contestant_id,
+          name: c.name,
+          group_name: c.group_name,
+          raw_total: Number(s.judge_raw_total) || 0,
+          final_score: Number(s.judge_final_score) || 0
+        };
+      })
+      .sort((a, b) => b.final_score - a.final_score);
+
+    if (personalRankDraft.length !== scoredList.length || !scoredList.every(x => personalRankDraft.some(y => y.contestant_id === x.contestant_id))) {
+      personalRankDraft = scoredList.map((item, i) => ({ ...item, origRank: i + 1 }));
+    } else {
+      personalRankDraft = personalRankDraft.map(d => {
+        const fresh = scoredList.find(s => s.contestant_id === d.contestant_id);
+        return fresh ? { ...d, raw_total: fresh.raw_total, final_score: fresh.final_score } : d;
+      });
+    }
+
+    const allScored = scoredList.length >= presentContestants.length;
+
+    view.innerHTML = `
+      <div class="card">
+        ${zoneSelectorHtml}
+        <div class="flex-row" style="justify-content:space-between;">
+          <h2 style="margin:0;">⚖️ 評審評分面板（${zone}組）</h2>
+          <button class="btn btn-sm btn-outline" onclick="openMyScoresOverview()">📊 已評分數明細 (${scoredList.length}/${presentContestants.length})</button>
+        </div>
+
+        ${isPersonalLocked ? `
+          <div style="background:#fef2f2; border:2px solid #fecaca; color:#991b1b; padding:12px 16px; border-radius:12px; margin-top:12px; font-weight:700;">
+            🔒 您已鎖定最終個人名次！分數滑桿已鎖定唯讀，若需補充鼓勵或建議，仍可修改下方評語並儲存。
+          </div>
+        ` : ''}
+
+        <label>切換評分參賽者（綠色代表已完成評分）</label>
+        <select id="judgeSelectCid" onchange="handleJudgeContestantSwitch(this.value)" style="background:${isScoredAlready ? '#ecfdf5' : '#fff'}; border-color:${isScoredAlready ? 'var(--success)' : 'var(--border)'};">
+          ${presentContestants.map(c => {
+            const done = myScores.some(s => s.contestant_id === c.contestant_id);
+            return `<option value="${c.contestant_id}" ${c.contestant_id === selectedJudgeCid ? 'selected' : ''}>
+              ${done ? '✅ [已評分]' : '⏳ [待評分]'} 順序${c.speaking_order}｜${c.group_name} - ${c.name}
+            </option>`;
+          }).join('')}
+        </select>
+
+        <div style="background:${isScoredAlready ? '#ecfdf5' : '#f8fafc'}; border:2px solid ${isScoredAlready ? '#a7f3d0' : '#e2e8f0'}; border-radius:14px; padding:16px; margin:14px 0;">
+          <div class="flex-row" style="justify-content:space-between; margin-bottom:6px;">
+            <span style="font-size:1.1rem; font-weight:800;">講道標題：${currC.sermon_title || '<span style="color:#94a3b8;">（同工尚未登記標題）</span>'}</span>
+            ${isScoredAlready ? '<span class="badge badge-green">已評分</span>' : '<span class="badge badge-amber">待評分</span>'}
+          </div>
+          <div class="flex-row" style="justify-content:space-between;">
+            <span>主題經文：<strong>${currC.scripture || '未登記'}</strong></span>
+            ${currC.scripture ? `<button class="btn btn-sm btn-accent" onclick="openScriptureModal('${currC.contestant_id}')">📖 點擊查看經文全文</button>` : ''}
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="slider-card">
+            <div class="slider-header">
+              <span><strong>1. 組織</strong>（結構/結論）40%</span>
+              <span class="score-pill" id="val_org">${initOrg.toFixed(1)}</span>
+            </div>
+            <input type="range" id="sc_org" min="1" max="10" step="0.5" value="${initOrg}" ${isPersonalLocked ? 'disabled' : ''} oninput="updateSliderPreview()" />
+          </div>
+          <div class="slider-card">
+            <div class="slider-header">
+              <span><strong>2. 內容</strong>（主題/解經）40%</span>
+              <span class="score-pill" id="val_content">${initContent.toFixed(1)}</span>
+            </div>
+            <input type="range" id="sc_content" min="1" max="10" step="0.5" value="${initContent}" ${isPersonalLocked ? 'disabled' : ''} oninput="updateSliderPreview()" />
+          </div>
+          <div class="slider-card">
+            <div class="slider-header">
+              <span><strong>3. 傳講</strong>（儀態/聲音）10%</span>
+              <span class="score-pill" id="val_delivery">${initDelivery.toFixed(1)}</span>
+            </div>
+            <input type="range" id="sc_delivery" min="1" max="10" step="0.5" value="${initDelivery}" ${isPersonalLocked ? 'disabled' : ''} oninput="updateSliderPreview()" />
+          </div>
+          <div class="slider-card">
+            <div class="slider-header">
+              <span><strong>4. 聽眾</strong>（互動/氛圍）10%</span>
+              <span class="score-pill" id="val_audience">${initAudience.toFixed(1)}</span>
+            </div>
+            <input type="range" id="sc_audience" min="1" max="10" step="0.5" value="${initAudience}" ${isPersonalLocked ? 'disabled' : ''} oninput="updateSliderPreview()" />
+          </div>
+        </div>
+
+        <div style="background:var(--navy); color:#fff; padding:14px 18px; border-radius:14px; margin-top:14px; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-weight:700;">即時計算：原始加權總分</span>
+          <span style="font-size:1.5rem; font-weight:900; color:#fbbf24;"><span id="liveWeightedScore">${initWeighted}</span> <small style="font-size:0.85rem; color:#cbd5e1;">/ 10 分</small></span>
+        </div>
+
+        <label style="margin-top:16px;">👍 優點勾選（可複選）</label>
+        <div class="chip-group" id="prosGroup">
+          ${prosOptions.map(o => `<div class="chip ${savedPros.includes(o.item_text)?'selected':''}" onclick="this.classList.toggle('selected'); isJudgeFormDirty=true;">${o.item_text}</div>`).join('')}
+        </div>
+
+        <label style="margin-top:14px;">💡 可改進處勾選（可複選）</label>
+        <div class="chip-group" id="consGroup">
+          ${consOptions.map(o => `<div class="chip ${savedCons.includes(o.item_text)?'selected':''}" onclick="this.classList.toggle('selected'); isJudgeFormDirty=true;">${o.item_text}</div>`).join('')}
+        </div>
+
+        <label style="margin-top:14px;">💬 其他文字評語</label>
+        <textarea id="sc_comment" rows="3" placeholder="寫下給講員的鼓勵或具體建議..." oninput="isJudgeFormDirty=true;">${existingScore ? (existingScore.comment || '') : ''}</textarea>
+
+        ${isPersonalLocked ? `
+          <button class="btn btn-accent" style="width:100%; margin-top:16px; padding:13px;" onclick="submitCommentOnly('${currC.contestant_id}')">
+            💬 儲存更新評語（分數維持鎖定）
+          </button>
+        ` : `
+          <button class="btn btn-primary" style="width:100%; margin-top:16px; padding:13px;" onclick="confirmAndSubmitScore('${currC.contestant_id}', '${currC.name}')">
+            💾 ${isScoredAlready ? '儲存修改並跳下一位' : '送出評分並跳下一位'}
+          </button>
+        `}
+      </div>
+
+      <div class="card" style="border:2px solid ${allScored ? 'var(--success)' : '#e2e8f0'};">
+        <div class="flex-row" style="justify-content:space-between;">
+          <h3 style="margin:0;">🏆 個人名次即時預覽與調整（已評 ${scoredList.length}/${presentContestants.length} 位）</h3>
+          ${!isPersonalLocked && personalRankDraft.length > 1 ? `<button class="btn btn-sm btn-outline" onclick="resetPersonalRankByScore()">↺ 依分數重新排列</button>` : ''}
+        </div>
+        <p style="font-size:0.88rem; color:var(--slate); margin-top:6px;">
+          系統已依「扣分後總分」即時排出您的個人名次。<strong>按住卡片上下拖曳（或使用右側按鈕）即可調整順序</strong>，並同步對照原始名次：
+        </p>
+
+        ${personalRankDraft.length === 0 ? '<p style="color:#94a3b8;">送出第一位參賽者分數後，此處將即時顯示排名預覽。</p>' : `
+          <ul class="drag-list" id="personalDragList">
+            ${personalRankDraft.map((item, idx) => `
+              <li class="drag-item" draggable="${!isPersonalLocked}" data-idx="${idx}"
+                  ondragstart="handleDragStart(event, ${idx})"
+                  ondragover="handleDragOver(event)"
+                  ondrop="handleDropPersonal(event, ${idx})">
+                <div class="flex-row" style="gap:8px; flex:1; min-width:0;">
+                  ${!isPersonalLocked ? '<span class="drag-handle" title="按住上下拖曳">☰</span>' : ''}
+                  <span class="badge badge-orange nowrap">調整後第 ${idx + 1} 名</span>
+                  <span class="badge badge-blue nowrap">原始第 ${item.origRank} 名</span>
+                  <strong style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.group_name} - ${item.name}</strong>
+                </div>
+                <div class="flex-row" style="gap:8px;">
+                  <span class="nowrap" style="font-size:0.85rem; color:var(--slate);">原始:${item.raw_total} / <strong>扣分後:${item.final_score}</strong></span>
+                  ${!isPersonalLocked ? `
+                    <div class="nowrap">
+                      <button class="btn btn-sm btn-outline" style="padding:4px 8px;" ${idx===0?'disabled':''} onclick="movePersonalRank(${idx}, -1)">▲</button>
+                      <button class="btn btn-sm btn-outline" style="padding:4px 8px;" ${idx===personalRankDraft.length-1?'disabled':''} onclick="movePersonalRank(${idx}, 1)">▼</button>
+                    </div>
+                  ` : ''}
+                </div>
+              </li>
+            `).join('')}
+          </ul>
+        `}
+
+        ${!isPersonalLocked ? (
+          allScored
+            ? `<button class="btn btn-danger" style="width:100%; margin-top:12px; padding:13px;" onclick="submitLockedPersonalRanks()">🔒 最終鎖定並送出我的個人名次</button>`
+            : `<div style="text-align:center; padding:10px; background:#fffbeb; border-radius:10px; color:#92400e; font-weight:700; font-size:0.9rem;">⏳ 尚有 ${presentContestants.length - scoredList.length} 位參賽者未評分，全部評完後即可鎖定送出名次</div>`
+        ) : ''}
+      </div>
+    `;
+  }
+
+  function updateSliderPreview() {
+    isJudgeFormDirty = true;
+    const org = parseFloat(document.getElementById('sc_org').value);
+    const content = parseFloat(document.getElementById('sc_content').value);
+    const delivery = parseFloat(document.getElementById('sc_delivery').value);
+    const audience = parseFloat(document.getElementById('sc_audience').value);
+
+    document.getElementById('val_org').innerText = org.toFixed(1);
+    document.getElementById('val_content').innerText = content.toFixed(1);
+    document.getElementById('val_delivery').innerText = delivery.toFixed(1);
+    document.getElementById('val_audience').innerText = audience.toFixed(1);
+
+    const weighted = Math.round((org * 0.4 + content * 0.4 + delivery * 0.1 + audience * 0.1) * 1000) / 1000;
+    document.getElementById('liveWeightedScore').innerText = weighted;
+  }
+
+  function openScriptureModal(cid) {
+    const c = appData.contestants.find(x => x.contestant_id === cid);
+    if (!c) return;
+    openModal(`📖 主題經文：${c.scripture}`, `<div style="font-size:1.15rem; line-height:1.85; white-space:pre-wrap; color:var(--navy);">${c.scripture_content || '無經文內容'}</div>`);
+  }
+
+  function openMyScoresOverview() {
+    const zone = selectedJudgeZone;
+    const presentContestants = appData.contestants.filter(c => c.pastoral_zone === zone && c.is_present);
+    const myScores = appData.scores.filter(s => s.judge_id === currentUser.user_id && s.pastoral_zone === zone);
+
+    const rows = presentContestants.map(c => {
+      const s = myScores.find(x => x.contestant_id === c.contestant_id);
+      return `<tr>
+        <td class="nowrap">${c.speaking_order}</td>
+        <td class="nowrap">${c.group_name} - <strong>${c.name}</strong></td>
+        <td class="nowrap">${s ? s.score_org : '-'}</td>
+        <td class="nowrap">${s ? s.score_content : '-'}</td>
+        <td class="nowrap">${s ? s.score_delivery : '-'}</td>
+        <td class="nowrap">${s ? s.score_audience : '-'}</td>
+        <td class="nowrap"><strong>${s ? s.judge_raw_total : '未評'}</strong></td>
+      </tr>`;
+    }).join('');
+
+    openModal('📊 我的已評分數總覽', `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>順序</th><th>參賽者</th><th>組織</th><th>內容</th><th>傳講</th><th>聽眾</th><th>原始加權</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `);
+  }
+
+  async function confirmAndSubmitScore(cid, cname) {
+    const org = parseFloat(document.getElementById('sc_org').value);
+    const content = parseFloat(document.getElementById('sc_content').value);
+    const delivery = parseFloat(document.getElementById('sc_delivery').value);
+    const audience = parseFloat(document.getElementById('sc_audience').value);
+
+    const contestant = appData.contestants.find(c => c.contestant_id === cid);
+    const penalty = Number(contestant.time_penalty) || 0;
+    const rawTotal = Math.round((org * 0.4 + content * 0.4 + delivery * 0.1 + audience * 0.1) * 1000) / 1000;
+    const finalScore = Math.round((rawTotal - penalty) * 1000) / 1000;
+
+    const pros_selected = Array.from(document.querySelectorAll('#prosGroup .chip.selected')).map(el => el.innerText).join(',');
+    const cons_selected = Array.from(document.querySelectorAll('#consGroup .chip.selected')).map(el => el.innerText).join(',');
+    const comment = document.getElementById('sc_comment').value.trim();
+
+    if (!confirm(`確認送出【${cname}】的評分嗎？\n\n組織：${org}｜內容：${content}｜傳講：${delivery}｜聽眾：${audience}\n原始加權總分：${rawTotal} 分`)) return;
+
+    const scoreId = `${cid}_${currentUser.user_id}`;
+    showLoader('寫入評分紀錄...');
+    try {
       const { error } = await sb.from('scores').upsert({
         score_id: scoreId,
         contestant_id: cid,
-        pastoral_zone: zone,
+        pastoral_zone: contestant.pastoral_zone,
         judge_id: currentUser.user_id,
         judge_name: currentUser.name,
-        score_structure: s1,
-        score_scripture: s2,
-        score_delivery: s3,
-        total_score: total,
-        comment: comment
+        score_org: org,
+        score_content: content,
+        score_delivery: delivery,
+        score_audience: audience,
+        judge_raw_total: rawTotal,
+        judge_final_score: finalScore,
+        is_rank_locked: false,
+        pros_selected,
+        cons_selected,
+        comment,
+        submitted_at: new Date().toISOString()
       });
+      if (error) throw error;
 
-      if (error) return alert('送出評分失敗：' + error.message);
-      alert(`✅ 已儲存對該參賽者的評分（原始總分：${total} 分）！`);
-      loadAllData();
+      isJudgeFormDirty = false;
+      alert(`評分已送出！\n原始加權分：${rawTotal}\n時間扣分：-${penalty}\n扣分後個人總分：${finalScore}`);
+
+      const zoneList = appData.contestants
+        .filter(c => c.pastoral_zone === selectedJudgeZone && c.is_present)
+        .sort((a, b) => (Number(a.speaking_order) || 999) - (Number(b.speaking_order) || 999));
+      const myScoredIds = appData.scores.filter(s => s.judge_id === currentUser.user_id).map(s => s.contestant_id).concat(cid);
+      const currIdx = zoneList.findIndex(c => c.contestant_id === cid);
+      const nextC = zoneList.slice(currIdx + 1).find(c => !myScoredIds.includes(c.contestant_id)) || zoneList.find(c => !myScoredIds.includes(c.contestant_id)) || zoneList[currIdx + 1];
+      if (nextC) selectedJudgeCid = nextC.contestant_id;
+
+      await refreshAllData(true);
+    } catch (e) { alert(e.message); }
+    finally { hideLoader(); }
+  }
+
+  async function submitCommentOnly(cid) {
+    const pros_selected = Array.from(document.querySelectorAll('#prosGroup .chip.selected')).map(el => el.innerText).join(',');
+    const cons_selected = Array.from(document.querySelectorAll('#consGroup .chip.selected')).map(el => el.innerText).join(',');
+    const comment = document.getElementById('sc_comment').value.trim();
+    const scoreId = `${cid}_${currentUser.user_id}`;
+
+    showLoader('更新評語中...');
+    try {
+      const { error } = await sb.from('scores').update({ pros_selected, cons_selected, comment }).eq('score_id', scoreId);
+      if (error) throw error;
+      isJudgeFormDirty = false;
+      alert('評語與回饋標籤已成功更新！（分數與名次維持鎖定）');
+      await refreshAllData(true);
+    } catch (e) { alert(e.message); }
+    finally { hideLoader(); }
+  }
+
+  let dragSourceIdx = null;
+  function handleDragStart(e, idx) {
+    dragSourceIdx = idx;
+    e.currentTarget.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  }
+  function handleDragOver(e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  }
+  function handleDropPersonal(e, targetIdx) {
+    e.preventDefault();
+    if (dragSourceIdx === null || dragSourceIdx === targetIdx) return;
+    const movedItem = personalRankDraft.splice(dragSourceIdx, 1)[0];
+    personalRankDraft.splice(targetIdx, 0, movedItem);
+    dragSourceIdx = null;
+    renderJudgeView();
+  }
+  function movePersonalRank(index, dir) {
+    const target = index + dir;
+    [personalRankDraft[index], personalRankDraft[target]] = [personalRankDraft[target], personalRankDraft[index]];
+    renderJudgeView();
+  }
+  function resetPersonalRankByScore() {
+    personalRankDraft.sort((a, b) => b.final_score - a.final_score);
+    personalRankDraft.forEach((item, i) => item.origRank = i + 1);
+    renderJudgeView();
+  }
+
+  async function submitLockedPersonalRanks() {
+    if (!confirm('確定要最終鎖定並送出您的個人名次嗎？\n送出後「分數與名次」將永久鎖定不可更改（但您仍可回來修改文字評語）。')) return;
+
+    showLoader('鎖定個人名次並檢查全區進度...');
+    try {
+      await Promise.all(personalRankDraft.map((item, idx) =>
+        sb.from('scores').update({ judge_rank: idx + 1, is_rank_locked: true }).eq('score_id', `${item.contestant_id}_${currentUser.user_id}`)
+      ));
+
+      const { data: latestScores } = await sb.from('scores').select('*').eq('pastoral_zone', selectedJudgeZone);
+      const zoneJudges = appData.judges.filter(j => j.pastoral_zone === selectedJudgeZone);
+      const presentContestants = appData.contestants.filter(c => c.pastoral_zone === selectedJudgeZone && c.is_present);
+
+      let allJudgesDone = zoneJudges.length > 0 && presentContestants.length > 0;
+      for (const j of zoneJudges) {
+        const jScores = (latestScores || []).filter(sc => sc.judge_id === j.user_id);
+        const jLocked = jScores.length >= presentContestants.length && jScores.every(sc => sc.is_rank_locked);
+        if (!jLocked) {
+          allJudgesDone = false;
+          break;
+        }
+      }
+
+      if (allJudgesDone) {
+        await sb.from('settings').update({ stage: 'DISCUSSION' }).eq('pastoral_zone', selectedJudgeZone);
+        await calculateAndSaveZoneWeightedRanks(selectedJudgeZone, latestScores);
+        alert('個人名次已鎖定！且本牧區所有評審皆已完成評分，系統已自動進入「討論與總排名彙整階段」！');
+      } else {
+        alert('個人名次已鎖定並送出！分數與名次已不可修改，但您仍可隨時點選參賽者補充修改文字評語。');
+      }
+
+      await refreshAllData(true);
+    } catch (e) { alert(e.message); }
+    finally { hideLoader(); }
+  }
+
+  async function calculateAndSaveZoneWeightedRanks(zone, scoresSource = appData.scores) {
+    const zoneJudges = appData.judges.filter(j => j.pastoral_zone === zone);
+    const presentContestants = appData.contestants.filter(c => c.pastoral_zone === zone && c.is_present);
+    if (zoneJudges.length === 0 || presentContestants.length === 0) return;
+
+    const results = presentContestants.map(c => {
+      let weightedRankSum = 0;
+      let headJudgeRank = 99;
+      zoneJudges.forEach(j => {
+        const s = scoresSource.find(sc => sc.contestant_id === c.contestant_id && sc.judge_id === j.user_id);
+        const r = s && s.judge_rank ? Number(s.judge_rank) : presentContestants.length;
+        const w = zoneJudges.length === 3 ? (j.is_head_judge ? 0.34 : 0.33) : (zoneJudges.length === 2 ? 0.5 : 1 / zoneJudges.length);
+        weightedRankSum += r * w;
+        if (j.is_head_judge) headJudgeRank = r;
+      });
+      return {
+        contestant_id: c.contestant_id,
+        weighted_rank_score: Math.round(weightedRankSum * 1000) / 1000,
+        headJudgeRank,
+        existingFinalRank: Number(c.final_rank) || 0
+      };
+    });
+
+    results.sort((a, b) => {
+      if (a.weighted_rank_score !== b.weighted_rank_score) return a.weighted_rank_score - b.weighted_rank_score;
+      return a.headJudgeRank - b.headJudgeRank;
+    });
+
+    await Promise.all(results.map((item, idx) => {
+      const updatePayload = { weighted_rank_score: item.weighted_rank_score };
+      if (!item.existingFinalRank) updatePayload.final_rank = idx + 1;
+      return sb.from('contestants').update(updatePayload).eq('contestant_id', item.contestant_id);
+    }));
+  }
+
+  function renderJudgeDiscussionView(view, zone, presentContestants, stage, zoneSelectorHtml) {
+    const zoneJudges = appData.judges.filter(j => j.pastoral_zone === zone);
+
+    const computedList = presentContestants.map(c => {
+      let weightedSum = 0;
+      let details = zoneJudges.map(j => {
+        const s = appData.scores.find(sc => sc.contestant_id === c.contestant_id && sc.judge_id === j.user_id);
+        const r = s && s.judge_rank ? Number(s.judge_rank) : presentContestants.length;
+        const w = zoneJudges.length === 3 ? (j.is_head_judge ? 0.34 : 0.33) : (zoneJudges.length === 2 ? 0.5 : 1 / zoneJudges.length);
+        weightedSum += r * w;
+        return `${j.name}${j.is_head_judge?'(主)':''}: 第${r}名`;
+      });
+      weightedSum = Math.round(weightedSum * 1000) / 1000;
+      return {
+        contestant_id: c.contestant_id,
+        name: c.name,
+        group_name: c.group_name,
+        weighted_rank_score: weightedSum,
+        final_rank: Number(c.final_rank) || 0,
+        detailsStr: details.join(' ｜ ')
+      };
+    });
+
+    const byScoreSorted = [...computedList].sort((a, b) => a.weighted_rank_score - b.weighted_rank_score);
+    computedList.forEach(item => {
+      item.origZoneRank = byScoreSorted.findIndex(x => x.contestant_id === item.contestant_id) + 1;
+    });
+
+    zoneFinalRankDraft = [...computedList].sort((a, b) => {
+      if (a.final_rank > 0 && b.final_rank > 0 && a.final_rank !== b.final_rank) return a.final_rank - b.final_rank;
+      return a.weighted_rank_score - b.weighted_rank_score;
+    });
+
+    const canEdit = (currentUser.is_head_judge || currentUser.role === 'admin') && stage === 'DISCUSSION';
+    const prosOptions = appData.options.filter(o => o.category === 'pro');
+    const consOptions = appData.options.filter(o => o.category === 'con');
+
+    if (!selectedJudgeCid || !presentContestants.some(c => c.contestant_id === selectedJudgeCid)) {
+      selectedJudgeCid = presentContestants[0].contestant_id;
     }
+    const currC = presentContestants.find(c => c.contestant_id === selectedJudgeCid);
+    const myCurrScore = appData.scores.find(s => s.contestant_id === currC.contestant_id && s.judge_id === currentUser.user_id) || {};
+    const savedPros = (myCurrScore.pros_selected || '').split(',').filter(Boolean);
+    const savedCons = (myCurrScore.cons_selected || '').split(',').filter(Boolean);
 
-    async function lockJudgeRanking() {
-      const zone = document.getElementById('judgeZoneSelect').value;
-      if (!confirm(`確定要鎖定「${zone}牧區」的所有評分嗎？`)) return;
-      const { error } = await sb.from('scores').update({ is_locked: true }).eq('pastoral_zone', zone).eq('judge_id', currentUser.user_id);
-      if (error) return alert('鎖定失敗：' + error.message);
-      alert('✅ 已鎖定您的評分！');
-      loadAllData();
-    }
+    view.innerHTML = `
+      <div class="card">
+        ${zoneSelectorHtml}
+        <h2>🤝 全牧區名次彙整與討論階段（${zone}組）</h2>
+        <p style="font-size:0.9rem; color:var(--slate);">
+          本牧區所有評審皆已完成評分！系統已依各評審名次加權計算（<strong>名次積分越小越前面</strong>）。
+          ${canEdit ? '<br><strong style="color:var(--primary);">您擁有總排名調整權限，討論後可直接上下拖曳卡片（或按按鈕）調整最終名次並送出，其他評審畫面將即時同步！</strong>' : '<br>（評審團討論後由主評審操作名次微調，畫面將即時同步更新）'}
+        </p>
 
-    // ==========================================
-    // 管理者工作台邏輯
-    // ==========================================
-    function renderAdminView() {
-      const grid = document.getElementById('adminSettingsGrid');
-      const zones = ['國中', '高中', '大專', '社青'];
-      grid.innerHTML = zones.map(z => {
-        const st = dbSettings.find(s => s.pastoral_zone === z) || { pastoral_zone: z, stage: 'UPLOAD', upload_deadline: '' };
-        return `
-          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-2">
-            <div class="font-bold text-slate-800">${z}牧區</div>
-            <div class="flex flex-wrap gap-2">
-              <select id="st_stage_${z}" class="px-2.5 py-1.5 border rounded-lg text-xs bg-white">
-                <option value="UPLOAD" ${st.stage === 'UPLOAD' ? 'selected' : ''}>UPLOAD（報名與上傳）</option>
-                <option value="COMPETING" ${st.stage === 'COMPETING' ? 'selected' : ''}>COMPETING（比賽進行中）</option>
-                <option value="FINISHED" ${st.stage === 'FINISHED' ? 'selected' : ''}>FINISHED（已結束公佈）</option>
-              </select>
-              <input type="text" id="st_dl_${z}" value="${st.upload_deadline || ''}" placeholder="YYYY-MM-DD HH:mm:ss" class="flex-1 px-2.5 py-1.5 border rounded-lg text-xs bg-white">
-              <button onclick="saveZoneSetting('${z}')" class="bg-indigo-600 text-white text-xs px-3 py-1.5 rounded-lg font-medium">儲存</button>
+        <ul class="drag-list">
+          ${zoneFinalRankDraft.map((item, idx) => `
+            <li class="drag-item" draggable="${canEdit}"
+                ondragstart="handleDragStart(event, ${idx})"
+                ondragover="handleDragOver(event)"
+                ondrop="handleDropZoneFinal(event, ${idx})">
+              <div style="flex:1;">
+                <div class="flex-row" style="gap:8px; margin-bottom:4px;">
+                  ${canEdit ? '<span class="drag-handle">☰</span>' : ''}
+                  <span class="badge ${idx===0?'badge-green':'badge-orange'} nowrap">最終第 ${idx + 1} 名</span>
+                  <span class="badge badge-blue nowrap">原始彙整第 ${item.origZoneRank} 名</span>
+                  <strong style="font-size:1.05rem;">${item.group_name} - ${item.name}</strong>
+                  <span class="badge badge-amber nowrap">積分：${item.weighted_rank_score}</span>
+                </div>
+                <div style="font-size:0.85rem; color:var(--slate); padding-left:${canEdit?'24px':'0'};">${item.detailsStr}</div>
+              </div>
+              ${canEdit ? `
+                <div class="nowrap">
+                  <button class="btn btn-sm btn-outline" style="padding:5px 9px;" ${idx===0?'disabled':''} onclick="moveFinalZoneRank(${idx}, -1)">▲</button>
+                  <button class="btn btn-sm btn-outline" style="padding:5px 9px;" ${idx===zoneFinalRankDraft.length-1?'disabled':''} onclick="moveFinalZoneRank(${idx}, 1)">▼</button>
+                </div>
+              ` : ''}
+            </li>
+          `).join('')}
+        </ul>
+
+        ${canEdit ? `
+          <button class="btn btn-success" style="width:100%; margin-top:12px; padding:13px;" onclick="submitFinalZoneRanks('${zone}')">
+            ✅ 確認並送出【${zone}組】最終總排名
+          </button>
+        ` : ''}
+      </div>
+
+      <div class="card">
+        <h3>💬 補充或修改參賽者評語（分數與名次已鎖定）</h3>
+        <label>選擇要補充評語的參賽者</label>
+        <select onchange="selectedJudgeCid=this.value; renderJudgeView();">
+          ${presentContestants.map(c => `<option value="${c.contestant_id}" ${c.contestant_id===selectedJudgeCid?'selected':''}>${c.group_name} - ${c.name}</option>`).join('')}
+        </select>
+        <label>👍 優點勾選</label>
+        <div class="chip-group" id="prosGroup">
+          ${prosOptions.map(o => `<div class="chip ${savedPros.includes(o.item_text)?'selected':''}" onclick="this.classList.toggle('selected')">${o.item_text}</div>`).join('')}
+        </div>
+        <label>💡 可改進處勾選</label>
+        <div class="chip-group" id="consGroup">
+          ${consOptions.map(o => `<div class="chip ${savedCons.includes(o.item_text)?'selected':''}" onclick="this.classList.toggle('selected')">${o.item_text}</div>`).join('')}
+        </div>
+        <label>其他文字評語</label>
+        <textarea id="sc_comment" rows="3">${myCurrScore.comment || ''}</textarea>
+        <button class="btn btn-accent" style="width:100%; margin-top:14px;" onclick="submitCommentOnly('${currC.contestant_id}')">💾 儲存更新評語</button>
+      </div>
+    `;
+  }
+
+  async function handleDropZoneFinal(e, targetIdx) {
+    e.preventDefault();
+    if (dragSourceIdx === null || dragSourceIdx === targetIdx) return;
+    const movedItem = zoneFinalRankDraft.splice(dragSourceIdx, 1)[0];
+    zoneFinalRankDraft.splice(targetIdx, 0, movedItem);
+    dragSourceIdx = null;
+    await persistZoneFinalDraft();
+  }
+  async function moveFinalZoneRank(index, dir) {
+    const target = index + dir;
+    [zoneFinalRankDraft[index], zoneFinalRankDraft[target]] = [zoneFinalRankDraft[target], zoneFinalRankDraft[index]];
+    await persistZoneFinalDraft();
+  }
+  async function persistZoneFinalDraft() {
+    await Promise.all(zoneFinalRankDraft.map((item, idx) =>
+      sb.from('contestants').update({ final_rank: idx + 1 }).eq('contestant_id', item.contestant_id)
+    ));
+    await refreshAllData(true);
+  }
+  async function submitFinalZoneRanks(zone) {
+    if (!confirm(`確定要最終確認送出【${zone}組】的總排名嗎？`)) return;
+    showLoader('儲存最終總排名...');
+    try {
+      await persistZoneFinalDraft();
+      alert(`【${zone}組】最終牧區排名已確認並送出！`);
+    } catch (e) { alert(e.message); }
+    finally { hideLoader(); }
+  }
+
+  let adminFeedbackZone = '國中';
+  let adminRankZone = '國中';
+
+  function renderAdminView() {
+    const view = document.getElementById('adminView');
+    view.classList.remove('hidden');
+
+    const zones = ['國中', '高中', '大專', '小社青'];
+    const stageNames = {
+      UPLOAD: '1. 報名與上傳中 (UPLOAD)',
+      SCORING: '2. 現場比賽評分中 (SCORING)',
+      DISCUSSION: '3. 結束評分/討論中 (DISCUSSION)',
+      FINISHED: '4. 公布評語/已結束 (FINISHED)'
+    };
+
+    const fbContestants = appData.contestants.filter(c => c.pastoral_zone === adminFeedbackZone);
+    const rankContestants = appData.contestants
+      .filter(c => c.pastoral_zone === adminRankZone && c.is_present)
+      .sort((a, b) => (Number(a.final_rank) || 999) - (Number(b.final_rank) || 999));
+
+    view.innerHTML = `
+      <div class="card" style="background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border-color: #bae6fd;">
+        <h2>📊 Excel 資料批次匯入與總表匯出</h2>
+        <div class="grid-2">
+          <div style="background:#fff; padding:14px; border-radius:12px;">
+            <strong>📤 批次匯入 Excel 名單（.xlsx / .xls）</strong>
+            <p style="font-size:0.85rem; color:var(--slate); margin:4px 0 8px;">支援包含 <code>Users</code>、<code>Contestants</code>、<code>Options</code> 分頁的 Excel 檔。</p>
+            <div class="flex-row">
+              <input type="file" id="excelImportInput" accept=".xlsx,.xls" style="flex:1; padding:7px;" />
+              <button class="btn btn-accent btn-sm" onclick="handleExcelImport()">開始匯入</button>
             </div>
           </div>
-        `;
-      }).join('');
+          <div style="background:#fff; padding:14px; border-radius:12px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <strong>📥 一鍵匯出完整比賽結果 Excel (.xlsx)</strong>
+              <p style="font-size:0.85rem; color:var(--slate); margin:4px 0 8px;">自動產生包含「總排名總表、所有評審打分明細、評語彙整」的多分頁報表。</p>
+            </div>
+            <button class="btn btn-success" onclick="exportFullExcel()">📥 下載完整 Excel 總表</button>
+          </div>
+        </div>
+      </div>
 
-      renderAdminLeaderboard();
-    }
+      <div class="card">
+        <h2>⚙️ 管理者總控台（比賽階段與上傳截止時間）</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>牧區</th><th>PPT 上傳截止時間</th><th>目前比賽階段</th><th>操作</th></tr></thead>
+            <tbody>
+              ${zones.map(z => {
+                const s = appData.settings.find(x => x.pastoral_zone === z) || { upload_deadline: '', stage: 'UPLOAD' };
+                return `
+                  <tr>
+                    <td class="nowrap"><strong>${z}組</strong></td>
+                    <td><input type="text" id="adm_dl_${z}" value="${s.upload_deadline || ''}" placeholder="YYYY-MM-DD HH:mm:ss" style="min-width:170px;" /></td>
+                    <td>
+                      <select id="adm_st_${z}" style="min-width:210px;">
+                        ${Object.keys(stageNames).map(k => `<option value="${k}" ${s.stage === k ? 'selected' : ''}>${stageNames[k]}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td class="nowrap"><button class="btn btn-primary btn-sm" onclick="saveAdminSetting('${z}')">送出設定</button></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
-    async function saveZoneSetting(zone) {
-      const stage = document.getElementById(`st_stage_${zone}`).value;
-      const dl = document.getElementById(`st_dl_${zone}`).value.trim();
-      const { error } = await sb.from('settings').upsert({
-        pastoral_zone: zone,
-        stage: stage,
-        upload_deadline: dl
-      });
-      if (error) return alert('更新設定失敗：' + error.message);
-      alert(`✅ ${zone}牧區設定已更新！`);
-      loadAllData();
-    }
+      <div class="card">
+        <div class="flex-row" style="justify-content:space-between; margin-bottom:10px;">
+          <h2 style="margin:0;">🏆 各牧區排名總覽</h2>
+          <div class="flex-row">
+            <select style="width:auto;padding:7px 12px;" onchange="adminRankZone=this.value; renderAdminView();">
+              ${zones.map(z => `<option value="${z}" ${z===adminRankZone?'selected':''}>${z}組</option>`).join('')}
+            </select>
+            <button class="btn btn-success btn-sm" onclick="copyZoneRankings('${adminRankZone}')">📋 複製本區排名名單</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th class="nowrap">最終名次</th><th>小組</th><th>姓名</th><th>講道標題</th><th class="nowrap">加權名次積分</th></tr></thead>
+            <tbody>
+              ${rankContestants.length === 0 ? '<tr><td colspan="5" style="color:#94a3b8;">尚無已出席參賽者資料</td></tr>' : rankContestants.map(c => `
+                <tr>
+                  <td class="nowrap"><span class="badge ${Number(c.final_rank)===1?'badge-green':'badge-orange'}">第 ${c.final_rank || '-'} 名</span></td>
+                  <td>${c.group_name}</td>
+                  <td><strong>${c.name}</strong></td>
+                  <td>${c.sermon_title || '-'}</td>
+                  <td class="nowrap">${c.weighted_rank_score || '-'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
-    function renderAdminLeaderboard() {
-      const filter = document.getElementById('adminZoneFilter').value;
-      const list = filter === 'ALL' ? dbContestants : dbContestants.filter(c => c.pastoral_zone === filter);
-      const tbody = document.getElementById('adminLeaderboardBody');
+      <div class="card">
+        <div class="flex-row" style="justify-content:space-between; margin-bottom:10px;">
+          <h2 style="margin:0;">💬 評審講評彙整與複製</h2>
+          <div class="flex-row">
+            <span>選擇牧區：</span>
+            <select style="width:auto;padding:7px 12px;" onchange="adminFeedbackZone=this.value; renderAdminView();">
+              ${zones.map(z => `<option value="${z}" ${z===adminFeedbackZone?'selected':''}>${z}組</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        ${fbContestants.map(c => {
+          const cScores = appData.scores.filter(s => s.contestant_id === c.contestant_id);
+          return `
+            <div style="border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:12px; background:#f8fafc;">
+              <div class="flex-row" style="justify-content:space-between; margin-bottom:8px;">
+                <strong>${c.group_name} - ${c.name} <span class="badge badge-blue">講題：${c.sermon_title || '未填'}</span></strong>
+                <div class="flex-row">
+                  <button class="btn btn-sm btn-outline" onclick="copyContestantFeedback('${c.contestant_id}', true)">📋 複製評語（匿名版）</button>
+                  <button class="btn btn-sm btn-accent" onclick="copyContestantFeedback('${c.contestant_id}', false)">📋 複製評語（具名版）</button>
+                </div>
+              </div>
+              ${cScores.length === 0 ? '<div style="font-size:0.88rem; color:#94a3b8;">尚無評審送出評語</div>' : cScores.map((s, idx) => `
+                <div style="background:#fff; padding:10px; border-radius:8px; margin-top:6px; border:1px solid #e2e8f0; font-size:0.9rem;">
+                  <div style="font-weight:700; color:var(--navy);">評審 ${idx+1}（${s.judge_name}）：</div>
+                  <div style="color:#065f46;">👍 優點：${s.pros_selected || '無'}</div>
+                  <div style="color:#92400e;">💡 建議：${s.cons_selected || '無'}</div>
+                  <div style="color:#334155;">💬 評語：${s.comment || '無'}</div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }).join('')}
+      </div>
 
-      tbody.innerHTML = list.map(c => {
-        const cScores = dbScores.filter(s => s.contestant_id === c.contestant_id);
-        const avg = cScores.length > 0
-          ? (cScores.reduce((sum, s) => sum + (Number(s.total_score) || 0), 0) / cScores.length).toFixed(2)
-          : '0.00';
-        const finalScore = cScores.length > 0
-          ? Math.max(0, parseFloat(avg) - (Number(c.time_penalty) || 0)).toFixed(2)
-          : '-';
+      <div class="card">
+        <h2>📊 各牧區評審打分與鎖定進度監控</h2>
+        ${zones.map(z => {
+          const presentCount = appData.contestants.filter(c => c.pastoral_zone === z && c.is_present).length;
+          const zoneJudges = appData.judges.filter(j => j.pastoral_zone === z);
+          return `
+            <div style="border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:12px;">
+              <strong>${z}組</strong>（已出席參賽者：${presentCount} 位）
+              <div style="margin-top:8px;">
+                ${zoneJudges.length === 0 ? '<span style="color:#94a3b8;font-size:0.9rem;">尚未設定評審</span>' : zoneJudges.map(j => {
+                  const jScores = appData.scores.filter(sc => sc.judge_id === j.user_id && sc.pastoral_zone === z);
+                  const isLocked = presentCount > 0 && jScores.length >= presentCount && jScores.every(sc => sc.is_rank_locked);
+                  return `
+                    <div class="flex-row" style="justify-content:space-between; padding:6px 0; border-bottom:1px dashed #f1f5f9;">
+                      <span>${j.name} ${j.is_head_judge ? '<span class="badge badge-orange">主評審</span>' : ''}</span>
+                      <span>
+                        已評分：<strong>${jScores.length} / ${presentCount}</strong> 位 ｜
+                        ${isLocked ? '<span class="badge badge-green">🔒 已鎖定個人名次</span>' : '<span class="badge badge-amber">⏳ 尚未鎖定名次</span>'}
+                      </span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
 
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="p-3 font-medium">${c.pastoral_zone}</td>
-            <td class="p-3">${c.order_num || '-'}</td>
-            <td class="p-3 font-bold">${c.name} <span class="text-xs font-normal text-slate-400">(${c.group_name || ''})</span></td>
-            <td class="p-3">${c.sermon_topic || '-'}</td>
-            <td class="p-3 font-mono">${c.duration_sec || 0}s</td>
-            <td class="p-3 text-rose-600">-${c.time_penalty || 0}</td>
-            <td class="p-3">${avg} (${cScores.length}位評審)</td>
-            <td class="p-3 font-bold text-indigo-700 text-base">${finalScore}</td>
-          </tr>
-        `;
-      }).join('');
-    }
+  function handleExcelImport() {
+    const input = document.getElementById('excelImportInput');
+    if (!input.files || input.files.length === 0) return alert('請先選擇要匯入的 Excel 檔案！');
+    const file = input.files[0];
 
-    async function importExcelData() {
-      const fileInput = document.getElementById('excelFileInput');
-      if (!fileInput.files || fileInput.files.length === 0) return alert('請先選擇 Excel (.xlsx) 檔案！');
-      const data = await fileInput.files[0].arrayBuffer();
-      const wb = XLSX.read(data);
-
+    showLoader('解析並匯入 Excel 資料中...');
+    const reader = new FileReader();
+    reader.onload = async function(e) {
       try {
-        if (wb.Sheets['Users']) {
-          const rows = XLSX.utils.sheet_to_json(wb.Sheets['Users']);
-          if (rows.length > 0) await sb.from('users').upsert(rows);
-        }
-        if (wb.Sheets['Contestants']) {
-          const rows = XLSX.utils.sheet_to_json(wb.Sheets['Contestants']).map(r => {
-            if (r.ppt_file_id !== undefined) {
-              r.ppt_file_path = r.ppt_file_id;
-              delete r.ppt_file_id;
-            }
-            return r;
-          });
-          if (rows.length > 0) await sb.from('contestants').upsert(rows);
-        }
-        if (wb.Sheets['Options']) {
-          const rows = XLSX.utils.sheet_to_json(wb.Sheets['Options']);
-          if (rows.length > 0) await sb.from('options').insert(rows);
-        }
-        alert('✅ Excel 匯入成功！');
-        loadAllData();
-      } catch (err) {
-        alert('匯入發生錯誤：' + err.message);
-      }
-    }
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        let msg = [];
 
-    function exportAllExcel() {
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dbContestants), 'Contestants');
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dbScores), 'Scores');
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dbUsers), 'Users');
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dbSettings), 'Settings');
-      XLSX.writeFile(wb, `青年講道比賽總表_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        if (workbook.Sheets['Users']) {
+          const rows = XLSX.utils.sheet_to_json(workbook.Sheets['Users'], { defval: '' }).map(r => ({
+            user_id: String(r.user_id).trim(),
+            name: String(r.name).trim(),
+            password: String(r.password).trim(),
+            role: String(r.role).trim(),
+            pastoral_zone: String(r.pastoral_zone).trim(),
+            group_name: String(r.group_name || '').trim(),
+            is_head_judge: String(r.is_head_judge).toUpperCase() === 'TRUE'
+          })).filter(r => r.user_id);
+          if (rows.length > 0) {
+            const { error } = await sb.from('users').upsert(rows);
+            if (error) throw error;
+            msg.push(`帳號 (Users)：${rows.length} 筆`);
+          }
+        }
+
+        if (workbook.Sheets['Contestants']) {
+          const rows = XLSX.utils.sheet_to_json(workbook.Sheets['Contestants'], { defval: '' }).map(r => ({
+            contestant_id: String(r.contestant_id).trim(),
+            pastoral_zone: String(r.pastoral_zone).trim(),
+            group_name: String(r.group_name).trim(),
+            name: String(r.name).trim(),
+            phone: String(r.phone || '').trim(),
+            sermon_title: String(r.sermon_title || '').trim(),
+            scripture: String(r.scripture || '').trim(),
+            scripture_content: String(r.scripture_content || '').trim()
+          })).filter(r => r.contestant_id);
+          if (rows.length > 0) {
+            const { error } = await sb.from('contestants').upsert(rows);
+            if (error) throw error;
+            msg.push(`參賽者 (Contestants)：${rows.length} 筆`);
+          }
+        }
+
+        if (workbook.Sheets['Options']) {
+          const rows = XLSX.utils.sheet_to_json(workbook.Sheets['Options'], { defval: '' }).map(r => ({
+            category: String(r.category).trim(),
+            pastoral_zone: String(r.pastoral_zone || '全部').trim(),
+            item_text: String(r.item_text).trim(),
+            extra_text: String(r.extra_text || '').trim()
+          })).filter(r => r.category && r.item_text);
+          if (rows.length > 0) {
+            const { error } = await sb.from('options').insert(rows);
+            if (error) throw error;
+            msg.push(`系統選項 (Options)：${rows.length} 筆`);
+          }
+        }
+
+        alert(msg.length > 0 ? 'Excel 匯入成功！\n' + msg.join('\n') : '未偵測到可匯入的 Users、Contestants 或 Options 分頁！');
+        await refreshAllData(true);
+      } catch (err) {
+        alert('匯入失敗：' + err.message);
+      } finally {
+        hideLoader();
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function exportFullExcel() {
+    const wb = XLSX.utils.book_new();
+    const wsContestants = XLSX.utils.json_to_sheet(appData.contestants.map(c => ({
+      '編號': c.contestant_id,
+      '牧區': c.pastoral_zone,
+      '小組': c.group_name,
+      '姓名': c.name,
+      '電話': c.phone,
+      '出席': c.is_present ? '是' : '否',
+      '上台順序': c.speaking_order,
+      '講道標題': c.sermon_title,
+      '主題經文': c.scripture,
+      '講道秒數': c.duration_seconds,
+      '時間扣分': c.time_penalty,
+      '加權名次積分': c.weighted_rank_score,
+      '最終名次': c.final_rank,
+      'PPT連結': c.ppt_url
+    })));
+    XLSX.utils.book_append_sheet(wb, wsContestants, '參賽者與最終總排名');
+
+    const wsScores = XLSX.utils.json_to_sheet(appData.scores.map(s => {
+      const c = appData.contestants.find(x => x.contestant_id === s.contestant_id) || {};
+      return {
+        '牧區': s.pastoral_zone,
+        '小組': c.group_name || '',
+        '參賽者': c.name || s.contestant_id,
+        '評審姓名': s.judge_name,
+        '組織(40%)': s.score_org,
+        '內容(40%)': s.score_content,
+        '傳講(10%)': s.score_delivery,
+        '聽眾(10%)': s.score_audience,
+        '原始加權分': s.judge_raw_total,
+        '扣分後總分': s.judge_final_score,
+        '評審給定名次': s.judge_rank,
+        '優點勾選': s.pros_selected,
+        '可改進處': s.cons_selected,
+        '文字評語': s.comment
+      };
+    }));
+    XLSX.utils.book_append_sheet(wb, wsScores, '評審打分與評語明細');
+
+    XLSX.writeFile(wb, `青年講道比賽完整總表_${new Date().toISOString().slice(0,10)}.xlsx`);
+  }
+
+  function copyZoneRankings(zone) {
+    const list = appData.contestants
+      .filter(c => c.pastoral_zone === zone && c.is_present)
+      .sort((a, b) => (Number(a.final_rank) || 999) - (Number(b.final_rank) || 999));
+    if (list.length === 0) return alert('目前沒有可複製的排名資料！');
+
+    let text = `🏆【${zone}組】青年講道比賽最終排名：\n`;
+    list.forEach(c => {
+      text += `第 ${c.final_rank || '-'} 名：${c.group_name} - ${c.name}（講題：${c.sermon_title || '未填'}）\n`;
+    });
+    navigator.clipboard.writeText(text).then(() => alert('已複製【' + zone + '組】排名名單到剪貼簿！'));
+  }
+
+  function copyContestantFeedback(cid, isAnonymous) {
+    const c = appData.contestants.find(x => x.contestant_id === cid);
+    const cScores = appData.scores.filter(s => s.contestant_id === cid);
+    if (!c || cScores.length === 0) return alert('該參賽者目前沒有評語可複製！');
+
+    let text = `📖【${c.pastoral_zone}組｜${c.group_name} - ${c.name}】評審講評回饋：\n講道標題：${c.sermon_title || '未填'}\n--------------------\n`;
+    cScores.forEach((s, idx) => {
+      const title = isAnonymous ? `評審 ${idx + 1}` : `評審 ${idx + 1}（${s.judge_name}）`;
+      text += `【${title}】\n`;
+      text += `👍 優點：${s.pros_selected || '無'}\n`;
+      text += `💡 建議：${s.cons_selected || '無'}\n`;
+      if (s.comment) text += `💬 評語：${s.comment}\n`;
+      text += `\n`;
+    });
+    navigator.clipboard.writeText(text).then(() => alert(`已複製【${c.name}】的${isAnonymous ? '匿名版' : '具名版'}評語到剪貼簿！`));
+  }
+
+  async function saveAdminSetting(zone) {
+    const upload_deadline = document.getElementById(`adm_dl_${zone}`).value.trim();
+    const stage = document.getElementById(`adm_st_${zone}`).value;
+    showLoader('送出系統設定中...');
+    try {
+      const { error } = await sb.from('settings').update({ upload_deadline, stage }).eq('pastoral_zone', zone);
+      if (error) throw error;
+      if (stage === 'DISCUSSION') {
+        await calculateAndSaveZoneWeightedRanks(zone);
+      }
+      alert(`已更新【${zone}組】的系統設定！`);
+      await refreshAllData(true);
+    } catch (e) { alert(e.message); }
+    finally { hideLoader(); }
+  }
+
+  window.onload = function() {
+    const saved = sessionStorage.getItem('sermon_user_sb');
+    if (saved) {
+      currentUser = JSON.parse(saved);
+      adminActiveMode = currentUser.role;
+      setupRealtimeSubscription();
+      refreshAllData();
     }
-  </script>
+  };
+</script>
 </body>
 </html>
