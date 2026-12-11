@@ -371,7 +371,7 @@
               <label>上傳講道 PPT（目前版本：${c.ppt_version > 0 ? 'V' + c.ppt_version : '尚未上傳'}）</label>
               ${c.ppt_url ? `<div style="margin-bottom:6px;"><a href="${c.ppt_url}" target="_blank" style="color:var(--accent);font-weight:700;font-size:0.9rem;">🔗 下載檢視目前已上傳的簡報檔</a></div>` : ''}
               <div class="flex-row">
-                <input type="file" id="file_${c.contestant_id}" accept=".ppt,.pptx,.pdf,.key" ${isExpired ? 'disabled' : ''} style="flex:1;" />
+                <input type="file" id="file_${c.contestant_id}" accept=".ppt,.pptx" ${isExpired ? 'disabled' : ''} style="flex:1;" />
                 <button class="btn btn-success btn-sm" ${isExpired ? 'disabled' : ''} onclick="uploadLeaderPPT('${c.contestant_id}')">上傳檔案</button>
               </div>
             </div>
@@ -426,6 +426,7 @@
     if (!fileInput.files || fileInput.files.length === 0) return alert('請先選擇要上傳的簡報檔案！');
     const file = fileInput.files[0];
     if (file.size > 50 * 1024 * 1024) return alert('檔案大小請勿超過 50MB！');
+    if (!/\.(ppt|pptx)$/i.test(file.name)) return alert('⚠️ 格式不符！僅接受 PowerPoint 簡報檔（.ppt 或 .pptx），不收 PDF 或 Word。');
 
     const target = appData.contestants.find(c => c.contestant_id === contestant_id);
     const setting = appData.settings.find(s => s.pastoral_zone === target.pastoral_zone) || {};
